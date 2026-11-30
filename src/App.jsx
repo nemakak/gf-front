@@ -3386,7 +3386,7 @@ const closeScreen = () => {
     } catch { showToast('Ошибка'); }
   };
   
-  if (!user) return <div className="min-h-screen flex items-center justify-center bg-bg"><div className="spinner" /></div>;
+  if (!user) return <SplashScreen />;
   if (maintenance.on && !user.is_admin) return <MaintenanceScreen text={maintenance.text} />;
   if (showOnboarding) return <Onboarding onDone={finishOnboarding} />;
   if (showPersonalization) return <PersonalizationTest user={user} onDone={finishPersonalization} onToast={showToast} />;
