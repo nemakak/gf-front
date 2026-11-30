@@ -200,3 +200,36 @@ button, a {
 .tracking-wider2 {
   letter-spacing: 0.08em;
 }
+/* ===== ЗИМА ===== */
+body, #root {
+  background:
+    radial-gradient(ellipse at top, #1a2238 0%, #0d1220 45%, #050810 100%) !important;
+  min-height: 100vh;
+  color: #e8eefc;
+}
+
+/* лёгкое морозное свечение сверху */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 40vh;
+  background: radial-gradient(ellipse at top, rgba(140,180,255,0.12), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* стеклянные карточки */
+.card, [class*="card"], [class*="Card"] {
+  background: rgba(20, 28, 46, 0.55) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(160, 190, 255, 0.15) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05) !important;
+}
+
+/* кнопки — льдистый акцент */
+button {
+  transition: all 0.2s ease;
+}
