@@ -2998,13 +2998,14 @@ function SplashScreen() {
 
       {/* Красивая надпись с градиентом */}
       <div className="relative z-10 flex flex-col items-center animate-fade-in">
-        <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-[0.2em] mb-2"
+                <h1 className="text-[32px] sm:text-4xl font-bold uppercase mb-1 text-center"
           style={{
-            background: 'linear-gradient(135deg, #ffffff 0%, #9DB8E8 50%, #4a6fa5 100%)',
+            background: 'linear-gradient(135deg, #ffffff 0%, #e0ebff 40%, #9DB8E8 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
-            textShadow: '0 0 40px rgba(157,184,232,0.5)',
-            fontFamily: 'serif' // Или твой шрифт font-btn
+            textShadow: '0 4px 30px rgba(157,184,232,0.4)',
+            letterSpacing: '0.1em', /* Аккуратные отступы между буквами */
+            lineHeight: '1.1',
           }}>
           ИИ Примерочная
         </h1>
