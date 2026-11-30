@@ -1,21 +1,13 @@
-/* ============================================
-   Базовые стили
-   ============================================ */
 html, body {
-  background: #0C0A08;
-  color: #F2EAE0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overscroll-behavior: none;
-  overflow-x: hidden;
-  max-width: 100vw;
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #050810 !important; /* Глубокий зимний чёрный */
+  background: linear-gradient(180deg, #050810 0%, #101a30 100%) !important; /* Легкий градиент */
+  min-height: 100vh;
+  margin: 0;
 }
 
-#root {
-  min-height: 100vh;
-  overflow-x: hidden;
-  max-width: 100vw;
+#root, #root > div {
+  background-color: transparent !important;
+  background: transparent !important;
 }
 
 * {
