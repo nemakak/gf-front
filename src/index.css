@@ -251,3 +251,12 @@ html, body, #root {
 #root > div {
   background: transparent !important;
 }
+/* Прозрачные контейнеры для снега */
+html, body, #root {
+  background: transparent !important;
+}
+
+/* Убираем черную заливку у главного контейнера приложения, если она есть */
+#root > div {
+  background: transparent !important;
+}
