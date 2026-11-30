@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import Snow from './components/Snow.jsx';
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
 const PROXY_URL = 'https://gf-images.maxgamingbrawlstars.workers.dev';
