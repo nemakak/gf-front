@@ -233,3 +233,12 @@ body::before {
 button {
   transition: all 0.2s ease;
 }
+/* ===== ЗИМА: снег под контентом ===== */
+html, body {
+  background: linear-gradient(180deg, #0a1020 0%, #101a30 50%, #060a14 100%) !important;
+  min-height: 100vh;
+}
+
+#root, .app, [class*="app"] {
+  background: transparent !important;
+}
