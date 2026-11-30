@@ -1543,7 +1543,7 @@ function StreakTimer({ user, onOpenSheet, onComplete, BACKEND }) {
   const mins = Math.floor((600 - seconds) / 60);
   const secs = (600 - seconds) % 60;
 
-  if (loading) return <SplashScreen />;
+  if (!ready) return null;
 
   return (
     <button
