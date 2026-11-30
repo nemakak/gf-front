@@ -383,22 +383,61 @@ function LoadingAnimation() {
     const t = setInterval(() => setHintIdx(i => (i + 1) % HINTS.length), 3500);
     return () => clearInterval(t);
   }, []);
+
   return (
-    <div className="min-h-[80vh] flex flex-col items-center justify-center px-8 text-center">
-      <div className="relative w-32 h-32 mb-10">
-        <div className="absolute inset-0 rounded-full border-2 border-accent/30 animate-ping" />
-        <div className="absolute inset-2 rounded-full border-2 border-accent/50 animate-pulse" />
+    <div className="min-h-[80vh] flex flex-col items-center justify-center px-8 text-center animate-fade-in">
+      {/* Ледяная снежинка */}
+      <div className="relative w-36 h-36 mb-10">
+        {/* Морозное свечение на фоне */}
+        <div className="absolute inset-0 rounded-full bg-blue-400/20 blur-2xl animate-pulse" />
+        
+        {/* Вращающаяся снежинка */}
+        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.8)]">
+          <g stroke="#9DB8E8" strokeWidth="2" fill="none" strokeLinecap="round">
+            {/* Лучи */}
+            {[0, 45, 90, 135].map(deg => (
+              <g key={deg} transform={`rotate(${deg} 50 50)`}>
+                <line x1="50" y1="5" x2="50" y2="95" />
+                {/* Веточки на лучах */}
+                <line x1="50" y1="20" x2="40" y2="30" />
+                <line x1="50" y1="20" x2="60" y2="30" />
+                <line x1="50" y1="80" x2="40" y2="70" />
+                <line x1="50" y1="80" x2="60" y2="70" />
+              </g>
+            ))}
+            {/* Центральная звездочка */}
+            <circle cx="50" cy="50" r="5" fill="#9DB8E8" />
+          </g>
+        </svg>
+
+        {/* Пульсирующий центр */}
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-5xl animate-float">✨</div>
+          <div className="w-3 h-3 bg-white rounded-full shadow-[0_0_20px_rgba(255,255,255,1)] animate-ping" />
         </div>
       </div>
-      <div className="text-xl font-btn font-bold mb-3">Подбираем образ</div>
+
+      <div className="text-xl font-btn font-bold mb-3 text-[#9DB8E8] drop-shadow-[0_0_10px_rgba(157,184,232,0.5)]">
+        Замораживаем образ...
+      </div>
       <div className="text-sm text-muted transition-opacity duration-500 font-btn">{HINTS[hintIdx]}</div>
-      <div className="flex gap-1.5 mt-6">
-        {[0,1,2].map(i => (
-          <div key={i} className="w-2 h-2 rounded-full bg-accent animate-pulse" style={{ animationDelay: `${i * 0.2}s` }} />
+      
+      {/* Индикатор из льдинок */}
+      <div className="flex gap-2 mt-6">
+        {[0, 1, 2].map(i => (
+          <div key={i} className="w-2 h-2 rotate-45 bg-[#9DB8E8] shadow-[0_0_10px_rgba(157,184,232,0.8)] animate-pulse" style={{ animationDelay: `${i * 0.2}s` }} />
         ))}
       </div>
+
+      {/* Добавляем кастомную CSS-анимацию для медленного вращения */}
+      <style>{`
+        @keyframes spin-slow {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+          animation: spin-slow 12s linear infinite;
+        }
+      `}</style>
     </div>
   );
 }
