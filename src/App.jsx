@@ -1543,7 +1543,7 @@ function StreakTimer({ user, onOpenSheet, onComplete, BACKEND }) {
   const mins = Math.floor((600 - seconds) / 60);
   const secs = (600 - seconds) % 60;
 
-  if (!ready) return null;
+  if (loading) return <SplashScreen />;
 
   return (
     <button
@@ -2986,6 +2986,62 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
         <span>👥</span> Поделиться с подругой
       </button>
     </main>
+  );
+}
+
+// ============ ЗИМНИЙ ЭКРАН ЗАГРУЗКИ ============
+function SplashScreen() {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
+      {/* Морозное свечение на фоне */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 rounded-full blur-[100px] animate-pulse" />
+
+      {/* Красивая надпись с градиентом */}
+      <div className="relative z-10 flex flex-col items-center animate-fade-in">
+        <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-[0.2em] mb-2"
+          style={{
+            background: 'linear-gradient(135deg, #ffffff 0%, #9DB8E8 50%, #4a6fa5 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            textShadow: '0 0 40px rgba(157,184,232,0.5)',
+            fontFamily: 'serif' // Или твой шрифт font-btn
+          }}>
+          ИИ Примерочная
+        </h1>
+        
+        <div className="text-[10px] uppercase tracking-[0.4em] text-[#9DB8E8]/70 mb-12 font-btn">
+          Style Room
+        </div>
+
+        {/* Загрузочная снежинка */}
+        <div className="relative w-16 h-16">
+          <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.8)]">
+            <g stroke="#9DB8E8" strokeWidth="2" fill="none" strokeLinecap="round">
+              {[0, 45, 90, 135].map(deg => (
+                <g key={deg} transform={`rotate(${deg} 50 50)`}>
+                  <line x1="50" y1="10" x2="50" y2="90" />
+                  <line x1="50" y1="25" x2="38" y2="35" />
+                  <line x1="50" y1="25" x2="62" y2="35" />
+                  <line x1="50" y1="75" x2="38" y2="65" />
+                  <line x1="50" y1="75" x2="62" y2="65" />
+                </g>
+              ))}
+              <circle cx="50" cy="50" r="4" fill="#9DB8E8" />
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes spin-slow {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+          animation: spin-slow 10s linear infinite;
+        }
+      `}</style>
+    </div>
   );
 }
 
