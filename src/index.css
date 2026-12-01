@@ -252,3 +252,18 @@ html, body, #root {
 #root > div {
   background: transparent !important;
 }
+
+.splash-title {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900; /* Максимально жирный, как на баннере */
+  text-transform: uppercase;
+  letter-spacing: -0.02em; /* Буквы чуть плотнее друг к другу */
+  color: #ffffff; /* Чистый белый цвет, без градиентов */
+  
+  /* Оставляем легкую тень для объема на темном фоне */
+  text-shadow: 0 4px 20px rgba(255, 255, 255, 0.2); 
+  
+  /* Убираем прозрачный текст и градиенты, которые были раньше */
+  background: none;
+  -webkit-text-fill-color: #ffffff;
+}
