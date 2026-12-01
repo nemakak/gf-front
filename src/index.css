@@ -275,3 +275,79 @@ html, body, #root {
 .animate-spin-slow {
   animation: spin-slow 20s linear infinite;
 }
+
+/* Элитный каллиграфический шрифт с завитушками */
+.splash-title {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-weight: 600;
+  text-transform: none; /* Оставляем заглавные буквы для элегантности */
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-shadow: 0 4px 20px rgba(157,184,232,0.6), 0 0 40px rgba(157,184,232,0.3);
+  font-size: 42px; /* Делаем крупным */
+  line-height: 1.1;
+  position: relative;
+  display: inline-block;
+}
+
+/* Снег на тексте (эффект frost) */
+.splash-title::after {
+  content: "❄️";
+  position: absolute;
+  top: -15px;
+  right: -25px;
+  font-size: 20px;
+  opacity: 0.8;
+  animation: float 3s ease-in-out infinite;
+}
+
+.splash-title::before {
+  content: "❄️";
+  position: absolute;
+  bottom: -10px;
+  left: -20px;
+  font-size: 14px;
+  opacity: 0.6;
+  animation: float 4s ease-in-out infinite reverse;
+}
+
+/* Кружевная снежинка (Медленно вращается) */
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin-slow {
+  animation: spin-slow 25s linear infinite;
+}
+
+/* Новогодняя шапка для аватарки (кладется боком) */
+.xmas-hat {
+  position: absolute;
+  top: -20px;
+  right: -15px;
+  width: 45px;
+  height: 45px;
+  transform: rotate(25deg);
+  z-index: 50;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+}
+
+/* Следы зайца по бокам (зимние снежинки на фоне) */
+.winter-decor-left, .winter-decor-right {
+  position: fixed;
+  top: 50%;
+  font-size: 30px;
+  opacity: 0.15;
+  pointer-events: none;
+  z-index: 0;
+}
+.winter-decor-left {
+  left: 10px;
+  transform: translateY(-50%) rotate(-15deg);
+}
+.winter-decor-right {
+  right: 10px;
+  transform: translateY(-50%) rotate(15deg);
+}
