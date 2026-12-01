@@ -3064,6 +3064,40 @@ function SplashScreen() {
 
       {/* Красивая надпись с градиентом */}
 
+function SplashScreen() {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 rounded-full blur-[100px] animate-pulse" />
+      
+      <div className="relative z-10 flex flex-col items-center animate-fade-in">
+        <h1 className="text-3xl uppercase mb-2 text-center splash-title">
+          ИИ Примерочная
+        </h1>
+
+        <div className="uppercase text-[#9DB8E8]/80 mb-12 text-center splash-subtitle">
+          Style Room
+        </div>
+
+        <div className="relative w-16 h-16">
+          <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.8)]">
+            <g stroke="#9DB8E8" strokeWidth="2" fill="none" strokeLinecap="round">
+              {[0, 45, 90, 135].map(deg => (
+                <g key={deg} transform={`rotate(${deg} 50 50)`}>
+                  <line x1="50" y1="10" x2="50" y2="90" />
+                  <line x1="50" y1="25" x2="38" y2="35" />
+                  <line x1="50" y1="25" x2="62" y2="35" />
+                  <line x1="50" y1="75" x2="38" y2="65" />
+                  <line x1="50" y1="75" x2="62" y2="65" />
+                </g>
+              ))}
+              <circle cx="50" cy="50" r="4" fill="#9DB8E8" />
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ============ APP ============
 export default function App() {
