@@ -2999,7 +2999,7 @@ function SplashScreen() {
       {/* Красивая надпись с градиентом */}
       <div className="relative z-10 flex flex-col items-center animate-fade-
 <h1
-          className="text-[28px] sm:text-3xl uppercase mb-2 text-center"
+          className="text-3xl sm:text-4xl uppercase mb-2 text-center"
           style={{
             background: 'linear-gradient(135deg, #ffffff 0%, #e0ebff 40%, #9DB8E8 100%)',
             WebkitBackgroundClip: 'text',
