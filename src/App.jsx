@@ -3046,60 +3046,40 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
 function SplashScreen() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
-      {/* Зимнее свечение */}
+      {/* Мягкое зимнее свечение на фоне */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 rounded-full blur-[100px] animate-pulse" />
-      
-      {/* Следы зайца по бокам */}
-      
 
       <div className="relative z-10 flex flex-col items-center animate-fade-in">
-        <h1 className="splash-title mb-2 text-center">
+        {/* Элитный шрифт без лишних снежинок */}
+        <h1 className="splash-title mb-1 text-center">
           ИИ Примерочная
         </h1>
 
-        <div className="uppercase text-[#9DB8E8]/80 mb-12 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: '800', letterSpacing: '0.4em', fontSize: '11px' }}>
-          Style Room
+        <div className="splash-subtitle mb-14 text-center">
+          STYLE ROOM
         </div>
 
-        {/* Кружевная каллиграфическая снежинка */}
-        <div className="relative w-24 h-24">
-                    <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_20px_rgba(150,200,255,0.8)]">
-            <g stroke="#E0EBFF" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
-              {/* 6 основных лучей */}
+        {/* Минималистичная изящная снежинка (без паутины) */}
+        <div className="relative w-16 h-16 opacity-80">
+          <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_10px_rgba(150,200,255,0.6)]">
+            <g stroke="#E0EBFF" strokeWidth="1.5" fill="none" strokeLinecap="round">
               {[0, 60, 120, 180, 240, 300].map(deg => (
                 <g key={deg} transform={"rotate(" + deg + " 50 50)"}>
-                  {/* Главная линия */}
-                  <line x1="50" y1="5" x2="50" y2="95" />
-                  
-                  {/* Веточки (как на настоящей снежинке) */}
-                  <path d="M 50 20 L 40 10" />
-                  <path d="M 50 20 L 60 10" />
-                  
-                  <path d="M 50 35 L 35 25" />
-                  <path d="M 50 35 L 65 25" />
-                  
-                  <path d="M 50 65 L 35 75" />
-                  <path d="M 50 65 L 65 75" />
-                  
-                  <path d="M 50 80 L 40 90" />
-                  <path d="M 50 80 L 60 90" />
-
-                  {/* Точки на концах веточек */}
-                  <circle cx="40" cy="10" r="1.5" fill="#E0EBFF" stroke="none" />
-                  <circle cx="60" cy="10" r="1.5" fill="#E0EBFF" stroke="none" />
-                  <circle cx="35" cy="25" r="1.5" fill="#E0EBFF" stroke="none" />
-                  <circle cx="65" cy="25" r="1.5" fill="#E0EBFF" stroke="none" />
-                  <circle cx="35" cy="75" r="1.5" fill="#E0EBFF" stroke="none" />
-                  <circle cx="65" cy="75" r="1.5" fill="#E0EBFF" stroke="none" />
-                  <circle cx="40" cy="90" r="1.5" fill="#E0EBFF" stroke="none" />
-                  <circle cx="60" cy="90" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <line x1="50" y1="10" x2="50" y2="90" />
+                  <path d="M 50 30 L 40 20" />
+                  <path d="M 50 30 L 60 20" />
+                  <path d="M 50 70 L 40 80" />
+                  <path d="M 50 70 L 60 80" />
                 </g>
               ))}
-              {/* Кристалл в центре */}
-              <circle cx="50" cy="50" r="6" fill="#E0EBFF" stroke="none" />
-              <circle cx="50" cy="50" r="10" stroke="#E0EBFF" strokeWidth="1" opacity="0.5" />
+              <circle cx="50" cy="50" r="4" fill="#E0EBFF" stroke="none" />
             </g>
           </svg>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ============ APP ============
 export default function App() {
