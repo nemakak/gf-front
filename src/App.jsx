@@ -3049,7 +3049,8 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
         .animate-spin-slow {
           animation: spin-slow 10s linear infinite;
         }
-      `}</style>
+              </div>
+      </div>
     </div>
   );
 }
