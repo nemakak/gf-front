@@ -3055,7 +3055,6 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
   );
 }
 
-// ============ ЗИМНИЙ ЭКРАН ЗАГРУЗКИ ============
 function SplashScreen() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
@@ -3074,7 +3073,7 @@ function SplashScreen() {
           <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.8)]">
             <g stroke="#9DB8E8" strokeWidth="2" fill="none" strokeLinecap="round">
               {[0, 45, 90, 135].map(deg => (
-                <g key={deg} transform={`rotate(${deg} 50 50)`}>
+                <g key={deg} transform={"rotate(" + deg + " 50 50)"}>
                   <line x1="50" y1="10" x2="50" y2="90" />
                   <line x1="50" y1="25" x2="38" y2="35" />
                   <line x1="50" y1="25" x2="62" y2="35" />
