@@ -3059,14 +3059,6 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
 function SplashScreen() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
-      {/* Морозное свечение на фоне */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 rounded-full blur-[100px] animate-pulse" />
-
-      {/* Красивая надпись с градиентом */}
-
-function SplashScreen() {
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 rounded-full blur-[100px] animate-pulse" />
       
       <div className="relative z-10 flex flex-col items-center animate-fade-in">
