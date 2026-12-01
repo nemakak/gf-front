@@ -281,14 +281,19 @@ html, body, #root {
   font-family: 'Playfair Display', serif;
   font-style: italic;
   font-weight: 600;
-  text-transform: none; /* Оставляем заглавные буквы для элегантности */
+  text-transform: none;
   letter-spacing: 0.02em;
   color: #ffffff;
-  text-shadow: 0 4px 20px rgba(157,184,232,0.6), 0 0 40px rgba(157,184,232,0.3);
-  font-size: 42px; /* Делаем крупным */
+  /* Усилили свечение */
+  text-shadow: 0 0 30px rgba(157,184,232,0.8), 0 0 60px rgba(157,184,232,0.4);
+  font-size: 42px; 
   line-height: 1.1;
   position: relative;
   display: inline-block;
+  /* Добавили легкий градиент на сам текст */
+  background: linear-gradient(to bottom, #ffffff, #d0e0ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 /* Снег на тексте (эффект frost) */
