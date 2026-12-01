@@ -2997,23 +2997,21 @@ function SplashScreen() {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 rounded-full blur-[100px] animate-pulse" />
 
       {/* Красивая надпись с градиентом */}
-      <div className="relative z-10 flex flex-col items-center animate-fade-in">
-                <h1 className="text-[32px] sm:text-4xl font-bold uppercase mb-1 text-center"
+      <div className="relative z-10 flex flex-col items-center animate-fade-
+<h1 className="text-[28px] sm:text-3xl uppercase mb-2 text-center"
           style={{
             background: 'linear-gradient(135deg, #ffffff 0%, #e0ebff 40%, #9DB8E8 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             textShadow: '0 4px 30px rgba(157,184,232,0.4)',
-            letterSpacing: '0.1em', /* Аккуратные отступы между буквами */
-            lineHeight: '1.1',
+            fontFamily: "'Montserrat', sans-serif", 
+            fontWeight: '800', /* Жирный, как на баннере */
+            letterSpacing: '0.05em', /* Чуть ближе друг к другу */
+            lineHeight: '1.2',
           }}>
           ИИ Примерочная
         </h1>
-        
-        <div className="text-[10px] uppercase tracking-[0.4em] text-[#9DB8E8]/70 mb-12 font-btn">
-          Style Room
-        </div>
-
+    
         {/* Загрузочная снежинка */}
         <div className="relative w-16 h-16">
           <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.8)]">
