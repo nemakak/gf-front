@@ -2998,13 +2998,9 @@ function SplashScreen() {
 
       {/* Красивая надпись с градиентом */}
       <div className="relative z-10 flex flex-col items-center animate-fade-
-<h1 className="text-3xl uppercase mb-2 text-center splash-title">
-          ИИ Примерочная
-        </h1>
-
-        <div className="uppercase text-blue-200 mb-12 text-center style-room-sub">
-          Style Room
-        </div>   <line x1="50" y1="75" x2="38" y2="65" />
+<h1 className="text-3xl uppercase mb-2 text-center splash-title">ИИ Примерочная</h1>
+<div className="uppercase text-blue-200 mb-12 text-center style-room-sub">Style Room</div>
+        <line x1="50" y1="75" x2="38" y2="65" />
                   <line x1="50" y1="75" x2="62" y2="65" />
                 </g>
               ))}
