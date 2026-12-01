@@ -2998,19 +2998,7 @@ function SplashScreen() {
 
       {/* Красивая надпись с градиентом */}
       <div className="relative z-10 flex flex-col items-center animate-fade-
-<h1
-          className="text-3xl sm:text-4xl uppercase mb-2 text-center"
-          style={{
-            background: 'linear-gradient(135deg, #ffffff 0%, #e0ebff 40%, #9DB8E8 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            textShadow: '0 4px 30px rgba(157,184,232,0.4)',
-            fontFamily: "'Montserrat', sans-serif", 
-            fontWeight: '800',
-            letterSpacing: '0.05em',
-            lineHeight: '1.2',
-          }}
-        >
+<h1 className="text-3xl uppercase mb-2 text-center" style={{ background: 'linear-gradient(135deg, #ffffff 0%, #e0ebff 40%, #9DB8E8 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', textShadow: '0 4px 30px rgba(157,184,232,0.4)', fontFamily: "'Montserrat', sans-serif", fontWeight: '800', letterSpacing: '0.05em', lineHeight: '1.2' }}>
           ИИ Примерочная
         </h1>
 
