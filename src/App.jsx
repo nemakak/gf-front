@@ -3040,21 +3040,6 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
         </div>
       </div>
 
-      {/* Стили для анимации снежинки */}
-      <style>{`
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        .animate-spin-slow {
-          animation: spin-slow 10s linear infinite;
-        }
-              </div>
-      </div>
-    </div>
-  );
-}
-
 function SplashScreen() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
