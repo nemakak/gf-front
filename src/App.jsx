@@ -3055,18 +3055,25 @@ function SplashScreen() {
         </div>
 
         <div className="relative w-16 h-16">
-          <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.8)]">
-            <g stroke="#9DB8E8" strokeWidth="2" fill="none" strokeLinecap="round">
-              {[0, 45, 90, 135].map(deg => (
-                <g key={deg} transform={"rotate(" + deg + " 50 50)"}>
+                    <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.6)]">
+            <g stroke="#E0EBFF" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+              {/* 6 основных лучей */}
+              {[0, 60, 120, 180, 240, 300].map(deg => (
+                <g key={deg} transform={`rotate(${deg} 50 50)`}>
+                  {/* Главная линия */}
                   <line x1="50" y1="10" x2="50" y2="90" />
-                  <line x1="50" y1="25" x2="38" y2="35" />
-                  <line x1="50" y1="25" x2="62" y2="35" />
-                  <line x1="50" y1="75" x2="38" y2="65" />
-                  <line x1="50" y1="75" x2="62" y2="65" />
+                  {/* Каллиграфические завитки (веточки) */}
+                  <path d="M 50 25 Q 40 20 35 30" />
+                  <path d="M 50 25 Q 60 20 65 30" />
+                  <path d="M 50 75 Q 40 80 35 70" />
+                  <path d="M 50 75 Q 60 80 65 70" />
+                  {/* Маленькие точки на концах */}
+                  <circle cx="50" cy="10" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <circle cx="50" cy="90" r="1.5" fill="#E0EBFF" stroke="none" />
                 </g>
               ))}
-              <circle cx="50" cy="50" r="4" fill="#9DB8E8" />
+              {/* Центральный изящный ромб */}
+              <path d="M 50 45 L 55 50 L 50 55 L 45 50 Z" fill="#E0EBFF" stroke="none" opacity="0.8" />
             </g>
           </svg>
         </div>
