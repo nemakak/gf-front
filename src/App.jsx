@@ -3064,27 +3064,43 @@ function SplashScreen() {
 
         {/* Кружевная каллиграфическая снежинка */}
         <div className="relative w-24 h-24">
-          <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.6)]">
-            <g stroke="#E0EBFF" strokeWidth="0.8" fill="none" strokeLinecap="round" strokeLinejoin="round">
-              {[0, 45, 90, 135].map(deg => (
+                    <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_20px_rgba(150,200,255,0.8)]">
+            <g stroke="#E0EBFF" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
+              {/* 6 основных лучей */}
+              {[0, 60, 120, 180, 240, 300].map(deg => (
                 <g key={deg} transform={"rotate(" + deg + " 50 50)"}>
+                  {/* Главная линия */}
                   <line x1="50" y1="5" x2="50" y2="95" />
-                  <path d="M 50 15 Q 40 20 35 30" />
-                  <path d="M 50 15 Q 60 20 65 30" />
-                  <path d="M 50 85 Q 40 80 35 70" />
-                  <path d="M 50 85 Q 60 80 65 70" />
-                  <circle cx="50" cy="5" r="1.5" fill="#E0EBFF" stroke="none" />
-                  <circle cx="50" cy="95" r="1.5" fill="#E0EBFF" stroke="none" />
+                  
+                  {/* Веточки (как на настоящей снежинке) */}
+                  <path d="M 50 20 L 40 10" />
+                  <path d="M 50 20 L 60 10" />
+                  
+                  <path d="M 50 35 L 35 25" />
+                  <path d="M 50 35 L 65 25" />
+                  
+                  <path d="M 50 65 L 35 75" />
+                  <path d="M 50 65 L 65 75" />
+                  
+                  <path d="M 50 80 L 40 90" />
+                  <path d="M 50 80 L 60 90" />
+
+                  {/* Точки на концах веточек */}
+                  <circle cx="40" cy="10" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <circle cx="60" cy="10" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <circle cx="35" cy="25" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <circle cx="65" cy="25" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <circle cx="35" cy="75" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <circle cx="65" cy="75" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <circle cx="40" cy="90" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <circle cx="60" cy="90" r="1.5" fill="#E0EBFF" stroke="none" />
                 </g>
               ))}
-              <circle cx="50" cy="50" r="5" fill="#E0EBFF" stroke="none" opacity="0.8" />
+              {/* Кристалл в центре */}
+              <circle cx="50" cy="50" r="6" fill="#E0EBFF" stroke="none" />
+              <circle cx="50" cy="50" r="10" stroke="#E0EBFF" strokeWidth="1" opacity="0.5" />
             </g>
           </svg>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ============ APP ============
 export default function App() {
