@@ -7,7 +7,7 @@ const BUY_STARS_URL = 'https://buynstars.com/?ref=5wsgoi6fjrn2';
 
 const CATEGORIES = [
   { key: 'personal',  label: 'Для тебя',       emoji: '💫' },
-  { key: 'autumn',    label: 'Осень',          emoji: '🍂' },
+  { key: 'winter',    label: 'Зима',           emoji: '❄️' }, // Заменили autumn на winter
   { key: 'top',       label: 'Верх',           emoji: '👕' },
   { key: 'bottom',    label: 'Низ',            emoji: '👖' },
   { key: 'outerwear', label: 'Верхняя одежда', emoji: '🧥' },
@@ -2689,7 +2689,10 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
 
       {/* Карточка юзера */}
       <div className="bg-card border border-border1 rounded-3xl p-5 mb-4 flex items-center gap-4">
-        <img src={user?.photo_url || 'https://placehold.co/80x80/1A1412/D4B595?text=U'} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-border2" />
+                        <div className="relative inline-block shrink-0">
+                  <img src={user?.photo_url || 'https://placehold.co/80x80/1A1412/D4B595?text=U'} alt="avatar" className="w-14 h-14 rounded-full object-cover border-2 border-[#9DB8E8]" />
+                  <img src="https://em-content.zobj.net/source/apple/354/santa-claus_1f385.png" alt="hat" className="xmas-hat" style={{ width: '32px', height: '32px', top: '-12px', right: '-8px' }} />
+                </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium font-btn truncate">{user?.first_name || 'Гость'}</div>
           <div className="text-xs text-muted font-btn truncate">@{user?.username || 'user'}</div>
@@ -3043,37 +3046,38 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
 function SplashScreen() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
+      {/* Зимнее свечение */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 rounded-full blur-[100px] animate-pulse" />
       
+      {/* Следы зайца по бокам */}
+      <div className="winter-decor-left">🐾</div>
+      <div className="winter-decor-right">🐾</div>
+
       <div className="relative z-10 flex flex-col items-center animate-fade-in">
-        <h1 className="text-3xl uppercase mb-2 text-center splash-title">
+        <h1 className="splash-title mb-2 text-center">
           ИИ Примерочная
         </h1>
 
-        <div className="uppercase text-[#9DB8E8]/80 mb-12 text-center splash-subtitle">
+        <div className="uppercase text-[#9DB8E8]/80 mb-12 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: '800', letterSpacing: '0.4em', fontSize: '11px' }}>
           Style Room
         </div>
 
-        <div className="relative w-16 h-16">
-                    <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.6)]">
-            <g stroke="#E0EBFF" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-              {/* 6 основных лучей */}
-              {[0, 60, 120, 180, 240, 300].map(deg => (
-                <g key={deg} transform={`rotate(${deg} 50 50)`}>
-                  {/* Главная линия */}
-                  <line x1="50" y1="10" x2="50" y2="90" />
-                  {/* Каллиграфические завитки (веточки) */}
-                  <path d="M 50 25 Q 40 20 35 30" />
-                  <path d="M 50 25 Q 60 20 65 30" />
-                  <path d="M 50 75 Q 40 80 35 70" />
-                  <path d="M 50 75 Q 60 80 65 70" />
-                  {/* Маленькие точки на концах */}
-                  <circle cx="50" cy="10" r="1.5" fill="#E0EBFF" stroke="none" />
-                  <circle cx="50" cy="90" r="1.5" fill="#E0EBFF" stroke="none" />
+        {/* Кружевная каллиграфическая снежинка */}
+        <div className="relative w-24 h-24">
+          <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.6)]">
+            <g stroke="#E0EBFF" strokeWidth="0.8" fill="none" strokeLinecap="round" strokeLinejoin="round">
+              {[0, 45, 90, 135].map(deg => (
+                <g key={deg} transform={"rotate(" + deg + " 50 50)"}>
+                  <line x1="50" y1="5" x2="50" y2="95" />
+                  <path d="M 50 15 Q 40 20 35 30" />
+                  <path d="M 50 15 Q 60 20 65 30" />
+                  <path d="M 50 85 Q 40 80 35 70" />
+                  <path d="M 50 85 Q 60 80 65 70" />
+                  <circle cx="50" cy="5" r="1.5" fill="#E0EBFF" stroke="none" />
+                  <circle cx="50" cy="95" r="1.5" fill="#E0EBFF" stroke="none" />
                 </g>
               ))}
-              {/* Центральный изящный ромб */}
-              <path d="M 50 45 L 55 50 L 50 55 L 45 50 Z" fill="#E0EBFF" stroke="none" opacity="0.8" />
+              <circle cx="50" cy="50" r="5" fill="#E0EBFF" stroke="none" opacity="0.8" />
             </g>
           </svg>
         </div>
