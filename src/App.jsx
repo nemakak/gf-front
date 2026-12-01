@@ -3050,8 +3050,7 @@ function SplashScreen() {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 rounded-full blur-[100px] animate-pulse" />
       
       {/* Следы зайца по бокам */}
-      <div className="winter-decor-left">🐾</div>
-      <div className="winter-decor-right">🐾</div>
+      
 
       <div className="relative z-10 flex flex-col items-center animate-fade-in">
         <h1 className="splash-title mb-2 text-center">
