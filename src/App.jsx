@@ -2691,7 +2691,6 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
       <div className="bg-card border border-border1 rounded-3xl p-5 mb-4 flex items-center gap-4">
                         <div className="relative inline-block shrink-0">
                   <img src={user?.photo_url || 'https://placehold.co/80x80/1A1412/D4B595?text=U'} alt="avatar" className="w-14 h-14 rounded-full object-cover border-2 border-[#9DB8E8]" />
-                  <img src="https://em-content.zobj.net/source/apple/354/santa-claus_1f385.png" alt="hat" className="xmas-hat" style={{ width: '32px', height: '32px', top: '-12px', right: '-8px' }} />
                 </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium font-btn truncate">{user?.first_name || 'Гость'}</div>
