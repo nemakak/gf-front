@@ -3551,17 +3551,25 @@ const closeScreen = () => {
         </div>
       )}
 
-      {tab === 'catalog' && (
-  <CatalogScreen catalog={catalog} loading={loading} category={category} setCategory={setCategory}
-    onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike}
-    onOpenMulti={() => setScreen('multi')}
-    onOpenSearch={() => setTab('search')}
-    onOpenSubs={() => { setPreviousTab('catalog'); setScreen('subs'); setTab('subs'); }}
-    banner={banner}
-    shareRef={shareRef}
-    hasActiveSub={!!mySub}     
-    mySubLoaded={mySubLoaded} />
-)}
+            {tab === 'catalog' && (
+        <CatalogScreen 
+          catalog={catalog} 
+          loading={loading} 
+          category={category} 
+          setCategory={setCategory}
+          onPick={handleProductPick} 
+          likedIds={likedIds} 
+          onLike={toggleLike}
+          onOpenMulti={() => setScreen('multi')}
+          onOpenSearch={() => setTab('search')}
+          onOpenSubs={() => { setPreviousTab('catalog'); setScreen('subs'); setTab('subs'); }}
+          banner={banner}
+          shareRef={shareRef}
+          hasActiveSub={!!mySub}     
+          mySubLoaded={mySubLoaded} 
+          onOpenFortune={() => setShowFortune(true)} 
+        />
+      )}
 
       {tab === 'search' && <SearchScreen onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike} />}
 
