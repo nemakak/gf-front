@@ -2921,19 +2921,18 @@ function StyleTestScreen({ onBack, onPick }) {
 }
 
 // ============ КАТАЛОГ ============
-function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, shareRef, onOpenSubs, banner, hasActiveSub, mySubLoaded }) {
- const [showFortune, setShowFortune] = useState(false); // <-- ВСТАВИТЬ ВОТ СЮДА
+function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, onOpenSubs, banner, shareRef, hasActiveSub, mySubLoaded, onOpenFortune }) {
 
    return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       
                      {/* Стильная вкладка предсказания (полуовал) */}
       <button 
-        onClick={() => { haptic('medium'); setShowFortune(true); }} 
-        className="fixed right-0 top-[35%] z-[100] w-12 h-24 bg-gradient-to-l from-[#2196F3] to-[#1976D2] text-white flex items-center justify-center rounded-l-full shadow-[-5px_0_15px_rgba(33,150,243,0.4)] border border-r-0 border-white/20 active:scale-95 transition-transform pointer-events-auto"
-      >
-        <span className="text-2xl animate-bounce-in">🎄</span>
-      </button>
+  onClick={() => { haptic('medium'); onOpenFortune(); }} 
+  className="fixed right-0 top-[35%] z-[100] w-12 h-24 bg-gradient-to-l from-[#2196F3] to-[#1976D2] text-white flex items-center justify-center rounded-l-full shadow-[-5px_0_15px_rgba(33,150,243,0.4)] border border-r-0 border-white/20 active:scale-95 transition-transform pointer-events-auto"
+>
+  <span className="text-2xl animate-bounce-in">🎄</span>
+</button>
 
       {/* БАННЕР ПОДПИСКИ */}
       {banner && banner.enabled && !hasActiveSub && (
