@@ -3482,13 +3482,14 @@ const closeScreen = () => {
   if (screen === 'test') return <><StyleTestScreen onBack={() => setScreen(null)} onPick={handleProductPick} />{nav}</>;
   if (screen === 'admin') return <><AdminScreen user={user} onBack={() => setScreen(null)} onToast={showToast} onCatalogRefreshed={() => loadCatalog(category)} />{nav}</>;
 
-  return (
+    return (
     <div className="min-h-screen bg-bg text-title pb-24 app-fade-in">
       {maintenance.on && user.is_admin && (
         <div className="sticky top-0 z-50 bg-yellow-500/90 text-black text-[10px] font-bold uppercase tracking-wider2 text-center py-1.5 font-btn">
           🚧 ТЕХ РЕЖИМ
         </div>
       )}
+
       {!isTryOn && (
         <header className={`sticky ${maintenance.on ? 'top-6' : 'top-0'} z-40 bg-bg/85 backdrop-blur-md border-b border-border1 px-4 py-3 flex items-center justify-between gap-2`}>
           <button onClick={() => setTab('profile')} className="flex items-center gap-2 active:scale-95 transition min-w-0 max-w-[130px] shrink">
@@ -3499,60 +3500,26 @@ const closeScreen = () => {
             </div>
           </button>
           <div className="flex items-center gap-1.5 shrink-0">
-      {/* Кнопка серии: показывает ТАЙМЕР пока идёт, СЕРИЮ после */}
-  {user.streak_days >= 0 && (
-    <StreakTimer
-      user={user}
-      BACKEND={BACKEND}
-      onOpenSheet={() => setShowStreak(true)}
-      onComplete={(newStreak) => {
-        setStreakJustCompleted(true);
-        setUser(u => u ? { ...u, streak_days: newStreak } : u);
-      }}
-    />
-  )}
-  <button
-    onClick={() => { setScreen('buyTries'); }}
-    className="flex items-center gap-1 px-2 py-1.5 rounded-full border border-border2 text-[11px] font-btn shrink-0"
-  >
-    <span className="text-accent">✨</span>
-    <span>{user.balance ?? 0}</span>
-    <span className="text-accent font-bold">+</span>
-  </button>
-      <button
-  onClick={() => { setPreviousTab(tab); setScreen('subs'); setTab('subs'); }}
-  className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold active:scale-95 transition font-btn shrink-0 flex items-center gap-1 text-bg`}
-  style={{
-    background: mySub
-      ? `linear-gradient(135deg, ${mySub.accent || '#D4B595'} 0%, ${mySub.accent || '#D4B595'}CC 100%)`
-      : 'linear-gradient(135deg, #E5CBAA 0%, #D4B595 50%, #B89876 100%)',
-    boxShadow: mySub ? `0 0 12px ${mySub.accent}80` : '0 2px 8px rgba(0,0,0,0.2)',
-  }}
->
-  💎 {mySub && <span>{mySub.tries_left}</span>}
-</button>
-</div>
+            {user.streak_days >= 0 && (
+              <StreakTimer user={user} BACKEND={BACKEND} onOpenSheet={() => setShowStreak(true)} onComplete={(newStreak) => { setStreakJustCompleted(true); setUser(u => u ? { ...u, streak_days: newStreak } : u); }} />
+            )}
+            <button onClick={() => { setScreen('buyTries'); }} className="flex items-center gap-1 px-2 py-1.5 rounded-full border border-border2 text-[11px] font-btn shrink-0">
+              <span className="text-accent">✨</span>
+              <span>{user.balance ?? 0}</span>
+              <span className="text-accent font-bold">+</span>
+            </button>
+            <button onClick={() => { setPreviousTab(tab); setScreen('subs'); setTab('subs'); }} className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold active:scale-95 transition font-btn shrink-0 flex items-center gap-1 text-bg`} style={{ background: mySub ? `linear-gradient(135deg, ${mySub.accent || '#D4B595'} 0%, ${mySub.accent || '#D4B595'}CC 100%)` : 'linear-gradient(135deg, #E5CBAA 0%, #D4B595 50%, #B89876 100%)', boxShadow: mySub ? `0 0 12px ${mySub.accent}80` : '0 2px 8px rgba(0,0,0,0.2)' }}>
+              💎 {mySub && <span>{mySub.tries_left}</span>}
+            </button>
+          </div>
         </header>
       )}
 
       {toast && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-card border border-border2 text-xs px-4 py-2.5 rounded-full shadow-soft animate-slide-up font-btn">{toast}</div>}
       {welcomeBonus && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-accent text-bg text-xs px-4 py-2.5 rounded-full font-bold shadow-soft animate-slide-up font-btn">{welcomeBonus}</div>}
+
       {successAnimation && (
-        <SubscriptionSuccess
-          sub={successAnimation.sub}
-          subscription={successAnimation.subscription}
-          onClose={() => {
-            setSuccessAnimation(null);
-            loadCatalog(category);
-            fetch(`${BACKEND}/api/my-subscription`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-            })
-              .then(r => r.json())
-              .then(d => { if (d.success) setMySub(d.subscription); })
-              .catch(() => {});
-          }}
-        />
+        <SubscriptionSuccess sub={successAnimation.sub} subscription={successAnimation.subscription} onClose={() => { setSuccessAnimation(null); loadCatalog(category); fetch(`${BACKEND}/api/my-subscription`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }) }).then(r => r.json()).then(d => { if (d.success) setMySub(d.subscription); }).catch(() => {}); }} />
       )}
       {showStreak && <StreakSheet streak={user.streak_days} onClose={() => setShowStreak(false)} />}
 
@@ -3566,34 +3533,27 @@ const closeScreen = () => {
         </div>
       )}
 
-            {tab === 'catalog' && (
-        <CatalogScreen 
-          catalog={catalog} 
-          loading={loading} 
-          category={category} 
-          setCategory={setCategory}
-          onPick={handleProductPick} 
-          likedIds={likedIds} 
-          onLike={toggleLike}
+      {tab === 'catalog' && (
+        <CatalogScreen catalog={catalog} loading={loading} category={category} setCategory={setCategory}
+          onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike}
           onOpenMulti={() => setScreen('multi')}
           onOpenSearch={() => setTab('search')}
           onOpenSubs={() => { setPreviousTab('catalog'); setScreen('subs'); setTab('subs'); }}
-          banner={banner}
-          shareRef={shareRef}
-          hasActiveSub={!!mySub}     
-          mySubLoaded={mySubLoaded} 
-          onOpenFortune={() => setShowFortune(true)} 
+          banner={banner} shareRef={shareRef} hasActiveSub={!!mySub} mySubLoaded={mySubLoaded} 
         />
       )}
 
       {tab === 'search' && <SearchScreen onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike} />}
 
-      {tab === 'profile' && <ProfileScreen user={user} myRank={myRank}
-        onOpenSubs={() => { setPreviousTab('profile'); setScreen('subs'); setTab('subs'); }} onOpenBuyTries={() => setScreen('buyTries')}
-        onOpenHistory={() => setScreen('history')} onOpenOwn={() => setScreen('own')}
-        onOpenMulti={() => setScreen('multi')} onOpenAchievements={() => setScreen('achievements')}
-        onOpenLeaderboard={() => setScreen('leaderboard')} onOpenFavorites={() => setScreen('favorites')}
-        onOpenGift={() => setScreen('gift')} onOpenAdmin={() => setScreen('admin')} onToast={showToast} />}
+      {tab === 'profile' && (
+        <ProfileScreen user={user} myRank={myRank}
+          onOpenSubs={() => { setPreviousTab('profile'); setScreen('subs'); setTab('subs'); }} onOpenBuyTries={() => setScreen('buyTries')}
+          onOpenHistory={() => setScreen('history')} onOpenOwn={() => setScreen('own')}
+          onOpenMulti={() => setScreen('multi')} onOpenAchievements={() => setScreen('achievements')}
+          onOpenLeaderboard={() => setScreen('leaderboard')} onOpenFavorites={() => setScreen('favorites')}
+          onOpenGift={() => setScreen('gift')} onOpenAdmin={() => setScreen('admin')} onToast={showToast} 
+        />
+      )}
 
       {tab === 'upload' && selected && (
         <main className="px-5 pt-5 animate-fade-in">
@@ -3622,7 +3582,7 @@ const closeScreen = () => {
 
       {tab === 'loading' && <LoadingAnimation />}
 
-                  {tab === 'result' && (
+      {tab === 'result' && (
         <main className="px-5 pt-5 animate-fade-in">
           <div className="text-[10px] uppercase text-muted mb-3 font-btn">Результат</div>
           {resultImage && humanImg && <div className="mb-5 animate-scale-in"><BeforeAfter before={humanImg} after={resultImage} /></div>}
@@ -3639,12 +3599,16 @@ const closeScreen = () => {
         </main>
       )}
 
-      {/* ВОЗВРАЩАЕМ МЕНЮ СНИЗУ (вставляем прямую, без переменной nav) */}
-      {(!isTryOn && (tab === 'catalog' || tab === 'search' || tab === 'profile' || tab === 'subs')) && (
-        <BottomNav active={tab} onChange={(k) => { setScreen(null); setTab(k); if (k === 'subs') openScreen('subs'); }} />
+      {/* МЕНЮ ВНИЗУ (Возвращаем на место!) */}
+      {!isTryOn && (
+        <BottomNav active={tab} onChange={(k) => {
+          setScreen(null);
+          setTab(k);
+          if (k === 'subs') openScreen('subs');
+        }} />
       )}
 
-      {/* Кнопка печеньки (висит поверх всего) */}
+      {/* ВИДЖЕТ ПЕЧЕНЬКИ */}
       <FortuneWidget />
       
     </div>
