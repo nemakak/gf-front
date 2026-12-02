@@ -3622,7 +3622,7 @@ const closeScreen = () => {
 
       {tab === 'loading' && <LoadingAnimation />}
 
-      {tab === 'result' && (
+            {tab === 'result' && (
         <main className="px-5 pt-5 animate-fade-in">
           <div className="text-[10px] uppercase text-muted mb-3 font-btn">Результат</div>
           {resultImage && humanImg && <div className="mb-5 animate-scale-in"><BeforeAfter before={humanImg} after={resultImage} /></div>}
@@ -3639,8 +3639,10 @@ const closeScreen = () => {
         </main>
       )}
 
+      {/* 1. НИЖНЕЕ МЕНЮ (возвращаем на место) */}
       {!isTryOn && nav}
 
+      {/* 2. ВИДЖЕТ ПЕЧЕНЬКИ (висит поверх всего) */}
       <FortuneWidget />
       
     </div>
