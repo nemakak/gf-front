@@ -2927,13 +2927,12 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
    return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       
-               <button 
+                     {/* Стильная вкладка предсказания (полуовал) */}
+      <button 
         onClick={() => { haptic('medium'); setShowFortune(true); }} 
-        className="fixed right-0 top-1/2 -translate-y-1/2 z-[100] pointer-events-auto bg-gradient-to-b from-[#1B3B2B] to-[#0A1C14] text-[#E5CBAA] py-5 px-3 rounded-l-2xl shadow-[0_0_20px_rgba(0,0,0,0.6)] border border-r-0 border-[#D4B595] flex flex-col items-center gap-2 active:scale-95 transition-transform"
+        className="fixed right-0 top-[35%] z-[100] w-12 h-24 bg-gradient-to-l from-[#2196F3] to-[#1976D2] text-white flex items-center justify-center rounded-l-full shadow-[-5px_0_15px_rgba(33,150,243,0.4)] border border-r-0 border-white/20 active:scale-95 transition-transform pointer-events-auto"
       >
-        <span className="text-xl animate-pulse">❄️</span>
-        <span className="text-[10px] font-bold tracking-widest font-btn" style={{ writingMode: 'vertical-rl' }}>Предсказание</span>
-        <span className="text-xl">🥠</span>
+        <span className="text-2xl animate-bounce-in">🎄</span>
       </button>
 
       {/* БАННЕР ПОДПИСКИ */}
