@@ -3483,7 +3483,7 @@ const closeScreen = () => {
   if (screen === 'admin') return <><AdminScreen user={user} onBack={() => setScreen(null)} onToast={showToast} onCatalogRefreshed={() => loadCatalog(category)} />{nav}</>;
 
   return (
-    <div className="min-h-screen bg-bg text-title pb-24">
+    <div className="min-h-screen bg-bg text-title pb-24 app-fade-in">
       {maintenance.on && user.is_admin && (
         <div className="sticky top-0 z-50 bg-yellow-500/90 text-black text-[10px] font-bold uppercase tracking-wider2 text-center py-1.5 font-btn">
           🚧 ТЕХ РЕЖИМ
