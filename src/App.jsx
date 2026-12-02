@@ -2925,21 +2925,17 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
  const [showFortune, setShowFortune] = useState(false); // <-- ВСТАВИТЬ ВОТ СЮДА
 
   return (
-        <main className="px-5 pt-6 animate-fade-in overflow-x-hidden">
-                {/* Кнопка новогодней печеньки */}
+              {/* Вкладка новогодней печеньки сбоку */}
       <button 
-        onClick={() => setShowFortune(true)} 
-        className="w-full mb-4 rounded-3xl p-4 flex items-center justify-between overflow-hidden relative group"
-        style={{ background: 'linear-gradient(135deg, #1E2A38 0%, #0A1020 100%)', border: '1px solid rgba(157,184,232,0.3)' }}
+        onClick={() => setShowFortune(true)}
+        className="fixed right-0 top-1/3 z-40 bg-gradient-to-l from-[#E53935] to-[#B71C1C] text-white py-4 px-2 rounded-l-2xl shadow-lg border border-r-0 border-[#4CAF50] active:scale-95 transition-transform origin-right"
       >
-        <div className="flex items-center gap-3">
-          <div className="text-3xl group-active:scale-90 transition">🥠</div>
-          <div className="text-left">
-            <div className="text-[10px] uppercase tracking-wider text-[#9DB8E8] font-btn mb-0.5">Только сегодня</div>
-            <div className="text-sm font-bold text-white font-btn">Одеждовое предсказание</div>
-          </div>
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-2xl">🥠</span>
+          <span className="text-[9px] font-bold uppercase tracking-widest font-btn writing-vertical" style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}>
+            Предсказание
+          </span>
         </div>
-        <div className="text-white/50 text-lg">→</div>
       </button>
       {/* БАННЕР ПОДПИСКИ */}
             {banner && banner.enabled && !hasActiveSub && (
