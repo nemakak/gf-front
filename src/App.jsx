@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Snow from './components/Snow.jsx';
+import NewYearFortune from './components/NewYearFortune.jsx';
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
 const PROXY_URL = 'https://gf-images.maxgamingbrawlstars.workers.dev';
@@ -2921,8 +2922,25 @@ function StyleTestScreen({ onBack, onPick }) {
 
 // ============ КАТАЛОГ ============
 function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, shareRef, onOpenSubs, banner, hasActiveSub, mySubLoaded }) {
+ const [showFortune, setShowFortune] = useState(false); // <-- ВСТАВИТЬ ВОТ СЮДА
+
   return (
         <main className="px-5 pt-6 animate-fade-in overflow-x-hidden">
+                {/* Кнопка новогодней печеньки */}
+      <button 
+        onClick={() => setShowFortune(true)} 
+        className="w-full mb-4 rounded-3xl p-4 flex items-center justify-between overflow-hidden relative group"
+        style={{ background: 'linear-gradient(135deg, #1E2A38 0%, #0A1020 100%)', border: '1px solid rgba(157,184,232,0.3)' }}
+      >
+        <div className="flex items-center gap-3">
+          <div className="text-3xl group-active:scale-90 transition">🥠</div>
+          <div className="text-left">
+            <div className="text-[10px] uppercase tracking-wider text-[#9DB8E8] font-btn mb-0.5">Только сегодня</div>
+            <div className="text-sm font-bold text-white font-btn">Одеждовое предсказание</div>
+          </div>
+        </div>
+        <div className="text-white/50 text-lg">→</div>
+      </button>
       {/* БАННЕР ПОДПИСКИ */}
             {banner && banner.enabled && !hasActiveSub && (
         <button
