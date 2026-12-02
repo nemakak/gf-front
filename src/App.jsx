@@ -3530,17 +3530,28 @@ const closeScreen = () => {
         </div>
       )}
 
-            {tab === 'catalog' && (
-        <CatalogScreen catalog={catalog} loading={loading} category={category} setCategory={setCategory}
-          onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike}
-          onOpenMulti={() => setScreen('multi')}
-          onOpenSearch={() => setTab('search')}
-          onOpenSubs={() => { setPreviousTab('catalog'); setScreen('subs'); setTab('subs'); }}
-          banner={banner} shareRef={shareRef} hasActiveSub={!!mySub} mySubLoaded={mySubLoaded} 
-          onOpenFortune={() => setShowFortune(true)} 
-        />
-      )}
+                  {tab === 'catalog' && (
+        <>
+          {/* Стильная вкладка предсказания (полуовал) */}
+          <button 
+            onClick={() => setShowFortune(true)} 
+            className="fixed right-0 top-[35%] z-[999] w-12 h-24 bg-gradient-to-l from-[#2196F3] to-[#1976D2] text-white flex items-center justify-center rounded-l-full shadow-[-5px_0_15px_rgba(33,150,243,0.4)] border border-r-0 border-white/20 active:scale-95 transition-transform pointer-events-auto"
+          >
+            <span className="text-2xl animate-bounce-in">🎄</span>
+          </button>
 
+          <CatalogScreen catalog={catalog} loading={loading} category={category} setCategory={setCategory}
+            onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike}
+            onOpenMulti={() => setScreen('multi')}
+            onOpenSearch={() => setTab('search')}
+            onOpenSubs={() => { setPreviousTab('catalog'); setScreen('subs'); setTab('subs'); }}
+            banner={banner} shareRef={shareRef} hasActiveSub={!!mySub} mySubLoaded={mySubLoaded} 
+          />
+          
+          {showFortune && <NewYearFortune onClose={() => setShowFortune(false)} />}
+        </>
+      )}
+      
       {tab === 'search' && <SearchScreen onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike} />}
 
       {tab === 'profile' && (
