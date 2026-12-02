@@ -2926,10 +2926,7 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
 
   return (
               {/* Вкладка новогодней печеньки сбоку */}
-      <button 
-        onClick={() => setShowFortune(true)}
-        className="fixed right-0 top-1/3 z-40 bg-gradient-to-l from-[#E53935] to-[#B71C1C] text-white py-4 px-2 rounded-l-2xl shadow-lg border border-r-0 border-[#4CAF50] active:scale-95 transition-transform origin-right"
-      >
+           <button onClick={() => setShowFortune(true)} className="fixed right-0 top-1/3 z-40 bg-gradient-to-l from-[#E53935] to-[#B71C1C] text-white py-4 px-2 rounded-l-2xl shadow-lg border border-r-0 border-[#4CAF50] active:scale-95 transition-transform origin-right">
         <div className="flex flex-col items-center gap-1">
           <span className="text-2xl">🥠</span>
           <span className="text-[9px] font-bold uppercase tracking-widest font-btn writing-vertical" style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}>
