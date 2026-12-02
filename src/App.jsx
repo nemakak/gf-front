@@ -2927,13 +2927,14 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
    return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       
-      {/* Вкладка новогодней печеньки сбоку */}
+           {/* Стильная вкладка предсказания */}
       <button 
         onClick={() => setShowFortune(true)} 
-        className="fixed right-0 top-1/2 -translate-y-1/2 z-40 bg-[#E53935] text-white py-4 px-3 rounded-l-2xl shadow-lg border border-[#4CAF50] flex flex-col items-center gap-2"
+        className="fixed right-0 top-1/2 -translate-y-1/2 z-40 bg-gradient-to-b from-[#1B3B2B] to-[#0A1C14] text-[#E5CBAA] py-5 px-3 rounded-l-2xl shadow-[0_0_20px_rgba(0,0,0,0.6)] border border-r-0 border-[#D4B595] flex flex-col items-center gap-2 active:scale-95 transition-transform"
       >
-        <span className="text-2xl">🥠</span>
-        <span className="text-[10px] font-bold uppercase font-btn" style={{ writingMode: 'vertical-rl' }}>Предсказание</span>
+        <span className="text-xl animate-pulse">❄️</span>
+        <span className="text-[10px] font-bold tracking-widest font-btn" style={{ writingMode: 'vertical-rl' }}>Предсказание</span>
+        <span className="text-xl">🥠</span>
       </button>
 
       {/* БАННЕР ПОДПИСКИ */}
