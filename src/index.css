@@ -1,12 +1,12 @@
 html, body {
-  background-color: #050810 !important; /* Глубокий зимний чёрный */
-  background: linear-gradient(180deg, #050810 0%, #101a30 100%) !important; /* Легкий градиент */
+  background-color: #050810 !important;
+  background: linear-gradient(180deg, #0a1020 0%, #101a30 50%, #060a14 100%) !important;
   min-height: 100vh;
   margin: 0;
+  color: #e8eefc;
 }
 
 #root, #root > div {
-  background-color: transparent !important;
   background: transparent !important;
 }
 
@@ -26,7 +26,6 @@ button, a {
   width: 0;
   height: 0;
 }
-
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -36,14 +35,13 @@ button, a {
 }
 
 /* ============================================
-   Шрифты (на случай, если Tailwind config не подхватился)
+   Шрифты
    ============================================ */
 .font-product {
   font-family: 'Onest', system-ui, -apple-system, sans-serif;
   font-weight: 600;
   letter-spacing: -0.005em;
 }
-
 .font-btn {
   font-family: 'Unbounded', 'Inter', system-ui, -apple-system, sans-serif;
   font-weight: 500;
@@ -51,76 +49,48 @@ button, a {
 }
 
 /* ============================================
-   Shimmer — анимация загрузки картинок
+   Элитный экран загрузки (Текст)
    ============================================ */
-.shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(212, 181, 149, 0.08) 50%,
-    transparent 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+.splash-title {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 42px;
+  letter-spacing: 0.02em;
+  background: linear-gradient(135deg, #ffffff 0%, #dce6f5 40%, #9DB8E8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 4px 20px rgba(157,184,232,0.3); 
 }
-@keyframes shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position:  200% 0; }
+
+.splash-subtitle {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.6em;
+  font-size: 11px;
+  color: #9DB8E8;
+  padding-left: 0.6em;
+  opacity: 0.9;
+  text-transform: uppercase;
 }
 
 /* ============================================
-   Spinner — крутилка загрузки
-   ============================================ */
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid rgba(212, 181, 149, 0.2);
-  border-top-color: #D4B595;
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* ============================================
-   Кнопка с блеском (btn-shine)
-   ============================================ */
-.btn-shine {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #D4B595 0%, #B89876 100%);
-}
-.btn-shine::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.25),
-    transparent
-  );
-  animation: btnShine 3s infinite;
-}
-@keyframes btnShine {
-  0%   { left: -100%; }
-  60%  { left: 100%; }
-  100% { left: 100%; }
-}
-
-/* ============================================
-   Кастомные анимации
+   Анимации
    ============================================ */
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50%      { transform: translateY(-8px); }
 }
 .animate-float {
-  animation: float 3s ease-in-out infinite;
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin-slow {
+  animation: spin-slow 20s linear infinite;
 }
 
 @keyframes fadeIn {
@@ -164,54 +134,60 @@ button, a {
   animation: bounceIn 0.5s ease-out;
 }
 
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(212, 181, 149, 0.5); }
-  50%      { box-shadow: 0 0 0 8px rgba(212, 181, 149, 0); }
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
 }
-.animate-pulse-glow {
-  animation: pulseGlow 2s infinite;
+.shimmer {
+  background: linear-gradient(90deg, transparent 0%, rgba(212, 181, 149, 0.08) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
 }
 
-@keyframes heart {
-  0%   { transform: scale(1); }
-  30%  { transform: scale(1.35); }
-  60%  { transform: scale(0.9); }
-  100% { transform: scale(1); }
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
-.animate-heart {
-  animation: heart 0.4s ease-out;
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(212, 181, 149, 0.2);
+  border-top-color: #D4B595;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
 }
 
 /* ============================================
-   Утилиты
+   Кнопка и утилиты
    ============================================ */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #D4B595 0%, #B89876 100%);
+}
+.btn-shine::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  animation: btnShine 3s infinite;
+}
+@keyframes btnShine {
+  0%   { left: -100%; }
+  60%  { left: 100%; }
+  100% { left: 100%; }
+}
+
 .shadow-soft {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
-
 .tracking-wider2 {
   letter-spacing: 0.08em;
 }
-/* ===== ЗИМА ===== */
-body, #root {
-  background:
-    radial-gradient(ellipse at top, #1a2238 0%, #0d1220 45%, #050810 100%) !important;
-  min-height: 100vh;
-  color: #e8eefc;
-}
 
-/* лёгкое морозное свечение сверху */
-body::before {
-  content: '';
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  height: 40vh;
-  background: radial-gradient(ellipse at top, rgba(140,180,255,0.12), transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* стеклянные карточки */
+/* Стеклянные карточки */
 .card, [class*="card"], [class*="Card"] {
   background: rgba(20, 28, 46, 0.55) !important;
   backdrop-filter: blur(14px);
@@ -221,138 +197,6 @@ body::before {
   box-shadow: 0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05) !important;
 }
 
-/* кнопки — льдистый акцент */
 button {
   transition: all 0.2s ease;
-}
-/* ===== ЗИМА: снег под контентом ===== */
-html, body {
-  background: linear-gradient(180deg, #0a1020 0%, #101a30 50%, #060a14 100%) !important;
-  min-height: 100vh;
-}
-
-#root, .app, [class*="app"] {
-  background: transparent !important;
-}
-/* Прозрачные контейнеры для снега */
-html, body, #root {
-  background: transparent !important;
-}
-
-/* Убираем черную заливку у главного контейнера приложения, если она есть */
-#root > div {
-  background: transparent !important;
-}
-/* Прозрачные контейнеры для снега */
-html, body, #root {
-  background: transparent !important;
-}
-
-/* Убираем черную заливку у главного контейнера приложения, если она есть */
-#root > div {
-  background: transparent !important;
-}
-
-.splash-title {
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 900; /* Максимально жирный, как на баннере */
-  text-transform: uppercase;
-  letter-spacing: -0.02em; /* Буквы чуть плотнее друг к другу */
-  color: #ffffff; /* Чистый белый цвет, без градиентов */
-  
-  /* Оставляем легкую тень для объема на темном фоне */
-  text-shadow: 0 4px 20px rgba(255, 255, 255, 0.2); 
-  
-  /* Убираем прозрачный текст и градиенты, которые были раньше */
-  background: none;
-  -webkit-text-fill-color: #ffffff;
-}
-@keyframes spin-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.animate-spin-slow {
-  animation: spin-slow 20s linear infinite;
-}
-
-/* Элитный каллиграфический шрифт с завитушками */
-.splash-title {
-  font-family: 'Playfair Display', serif;
-  font-style: italic;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0.02em;
-  color: #ffffff;
-  /* Усилили свечение */
-  text-shadow: 0 0 30px rgba(157,184,232,0.8), 0 0 60px rgba(157,184,232,0.4);
-  font-size: 42px; 
-  line-height: 1.1;
-  position: relative;
-  display: inline-block;
-  /* Добавили легкий градиент на сам текст */
-  background: linear-gradient(to bottom, #ffffff, #d0e0ff);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Снег на тексте (эффект frost) */
-.splash-title::after {
-  content: "❄️";
-  position: absolute;
-  top: -15px;
-  right: -25px;
-  font-size: 20px;
-  opacity: 0.8;
-  animation: float 3s ease-in-out infinite;
-}
-
-.splash-title::before {
-  content: "❄️";
-  position: absolute;
-  bottom: -10px;
-  left: -20px;
-  font-size: 14px;
-  opacity: 0.6;
-  animation: float 4s ease-in-out infinite reverse;
-}
-
-/* Кружевная снежинка (Медленно вращается) */
-@keyframes spin-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-.animate-spin-slow {
-  animation: spin-slow 25s linear infinite;
-}
-
-/* Новогодняя шапка для аватарки (кладется боком) */
-.xmas-hat {
-  position: absolute;
-  top: -20px;
-  right: -15px;
-  width: 45px;
-  height: 45px;
-  transform: rotate(25deg);
-  z-index: 50;
-  pointer-events: none;
-  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
-}
-
-/* Следы зайца по бокам (зимние снежинки на фоне) */
-.winter-decor-left, .winter-decor-right {
-  position: fixed;
-  top: 50%;
-  font-size: 30px;
-  opacity: 0.15;
-  pointer-events: none;
-  z-index: 0;
-}
-.winter-decor-left {
-  left: 10px;
-  transform: translateY(-50%) rotate(-15deg);
-}
-.winter-decor-right {
-  right: 10px;
-  transform: translateY(-50%) rotate(15deg);
 }
