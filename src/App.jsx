@@ -2925,13 +2925,11 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
  const [showFortune, setShowFortune] = useState(false); // <-- ВСТАВИТЬ ВОТ СЮДА
 
   return (
-              {/* Вкладка новогодней печеньки сбоку */}
-           <button onClick={() => setShowFortune(true)} className="fixed right-0 top-1/3 z-40 bg-gradient-to-l from-[#E53935] to-[#B71C1C] text-white py-4 px-2 rounded-l-2xl shadow-lg border border-r-0 border-[#4CAF50] active:scale-95 transition-transform origin-right">
-        <div className="flex flex-col items-center gap-1">
+                    {/* Вкладка новогодней печеньки сбоку */}
+      <button onClick={() => setShowFortune(true)} className="fixed right-0 top-1/2 -translate-y-1/2 z-40 bg-[#E53935] text-white py-4 px-3 rounded-l-2xl shadow-lg border border-[#4CAF50]">
+        <div className="flex flex-col items-center gap-2">
           <span className="text-2xl">🥠</span>
-          <span className="text-[9px] font-bold uppercase tracking-widest font-btn writing-vertical" style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}>
-            Предсказание
-          </span>
+          <span className="text-[10px] font-bold uppercase font-btn" style={{ writingMode: 'vertical-rl' }}>Предсказание</span>
         </div>
       </button>
       {/* БАННЕР ПОДПИСКИ */}
