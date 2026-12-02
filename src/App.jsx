@@ -2924,14 +2924,20 @@ function StyleTestScreen({ onBack, onPick }) {
 function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, shareRef, onOpenSubs, banner, hasActiveSub, mySubLoaded }) {
  const [showFortune, setShowFortune] = useState(false); // <-- ВСТАВИТЬ ВОТ СЮДА
 
-  return (
-                        {/* Вкладка новогодней печеньки сбоку */}
-      <button onClick={() => setShowFortune(true)} className="fixed right-0 top-1/2 -translate-y-1/2 z-40 bg-[#E53935] text-white py-4 px-3 rounded-l-2xl shadow-lg border border-[#4CAF50] flex flex-col items-center gap-2">
+   return (
+    <main className="px-5 pt-6 pb-24 animate-fade-in">
+      
+      {/* Вкладка новогодней печеньки сбоку */}
+      <button 
+        onClick={() => setShowFortune(true)} 
+        className="fixed right-0 top-1/2 -translate-y-1/2 z-40 bg-[#E53935] text-white py-4 px-3 rounded-l-2xl shadow-lg border border-[#4CAF50] flex flex-col items-center gap-2"
+      >
         <span className="text-2xl">🥠</span>
         <span className="text-[10px] font-bold uppercase font-btn" style={{ writingMode: 'vertical-rl' }}>Предсказание</span>
       </button>
+
       {/* БАННЕР ПОДПИСКИ */}
-            {banner && banner.enabled && !hasActiveSub && (
+      {banner && banner.enabled && !hasActiveSub && (
         <button
           onClick={() => { haptic('medium'); onOpenSubs(); }}
           className="w-full mb-5 rounded-2xl overflow-hidden relative animate-slide-up active:scale-[0.99] transition-transform"
