@@ -3045,33 +3045,41 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
 function SplashScreen() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
-      {/* Мягкое зимнее свечение на фоне */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 rounded-full blur-[100px] animate-pulse" />
+      
+      {/* Мягкий свет на фоне */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-[#4a6fa5]/20 rounded-full blur-[100px] animate-pulse" />
 
       <div className="relative z-10 flex flex-col items-center animate-fade-in">
-        {/* Элитный шрифт без лишних снежинок */}
-        <h1 className="splash-title mb-1 text-center">
+        
+        {/* Красивый заголовок с эффектом переливания */}
+        <h1 className="splash-title mb-2 text-center shimmer-text">
           ИИ Примерочная
         </h1>
 
-        <div className="splash-subtitle mb-14 text-center">
+        <div className="splash-subtitle mb-16 text-center">
           STYLE ROOM
         </div>
 
-        {/* Минималистичная изящная снежинка (без паутины) */}
-        <div className="relative w-16 h-16 opacity-80">
-          <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_10px_rgba(150,200,255,0.6)]">
-            <g stroke="#E0EBFF" strokeWidth="1.5" fill="none" strokeLinecap="round">
+        {/* Стильная, тонкая 3D-снежинка с анимацией */}
+        <div className="relative w-20 h-20 animate-float">
+          <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-[0_0_20px_rgba(150,200,255,0.8)] animate-spin-slow">
+            <g stroke="#ffffff" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+              {/* 6 лучей */}
               {[0, 60, 120, 180, 240, 300].map(deg => (
                 <g key={deg} transform={"rotate(" + deg + " 50 50)"}>
-                  <line x1="50" y1="10" x2="50" y2="90" />
-                  <path d="M 50 30 L 40 20" />
-                  <path d="M 50 30 L 60 20" />
-                  <path d="M 50 70 L 40 80" />
-                  <path d="M 50 70 L 60 80" />
+                  <line x1="50" y1="8" x2="50" y2="92" />
+                  {/* Веточки */}
+                  <path d="M 50 25 L 35 15" />
+                  <path d="M 50 25 L 65 15" />
+                  <path d="M 50 75 L 35 85" />
+                  <path d="M 50 75 L 65 85" />
+                  {/* Ромбики на концах */}
+                  <circle cx="50" cy="8" r="1.5" fill="#ffffff" stroke="none" />
+                  <circle cx="50" cy="92" r="1.5" fill="#ffffff" stroke="none" />
                 </g>
               ))}
-              <circle cx="50" cy="50" r="4" fill="#E0EBFF" stroke="none" />
+              {/* Центральный кристалл */}
+              <circle cx="50" cy="50" r="5" fill="#ffffff" stroke="none" opacity="0.9" />
             </g>
           </svg>
         </div>
