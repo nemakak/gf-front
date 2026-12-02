@@ -3108,6 +3108,7 @@ export default function App() {
   const [showPersonalization, setShowPersonalization] = useState(false);
   const [oneTimeMsg, setOneTimeMsg] = useState(null);
   const [tab, setTab] = useState('catalog');
+  const [showFortune, setShowFortune] = useState(false);
 const [screen, setScreen] = useState(null);
 const [previousTab, setPreviousTab] = useState('catalog');
   const [catalog, setCatalog] = useState([]);
@@ -3612,7 +3613,6 @@ const closeScreen = () => {
             </>
           ) : <EmptyState emoji="😕" title="Не получилось" text="Попробуй другое фото или товар" />}
           <button onClick={resetTryOn} className="w-full border border-border2 text-muted2 py-4 rounded-2xl text-sm font-btn">Вернуться</button>
-                {showFortune && <NewYearFortune onClose={() => setShowFortune(false)} />}
         </main>
       )}
 
