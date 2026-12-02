@@ -2920,6 +2920,22 @@ function StyleTestScreen({ onBack, onPick }) {
   );
 }
 
+// ============ ВИДЖЕТ ПЕЧЕНЬКИ ============
+function FortuneWidget() {
+  const [show, setShow] = useState(false);
+  return (
+    <>
+      <button 
+        onClick={() => { alert('Клик сработал!'); setShow(true); }} 
+        className="fixed right-0 top-[35%] z-[99999] w-12 h-24 bg-gradient-to-l from-[#2196F3] to-[#1976D2] text-white flex items-center justify-center rounded-l-full shadow-[-5px_0_15px_rgba(33,150,243,0.4)] border border-r-0 border-white/20 active:scale-95 transition-transform"
+      >
+        <span className="text-2xl animate-bounce-in">🎄</span>
+      </button>
+      {show && <NewYearFortune onClose={() => setShow(false)} />}
+    </>
+  );
+}
+
 // ============ КАТАЛОГ ============
 function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, onOpenSubs, banner, shareRef, hasActiveSub, mySubLoaded, onOpenFortune }) {
 
@@ -3624,6 +3640,9 @@ const closeScreen = () => {
       )}
 
       {!isTryOn && nav}
+
+      <FortuneWidget />
+      
     </div>
   );
 }
