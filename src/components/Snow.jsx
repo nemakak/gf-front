@@ -56,7 +56,7 @@ export default function Snow() {
         position: 'fixed',
         inset: 0,
         pointerEvents: 'none',
-        zIndex: -1,
+        zIndex: 0,
       }}
     />
   );
