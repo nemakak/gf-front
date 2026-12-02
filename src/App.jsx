@@ -3614,6 +3614,7 @@ const closeScreen = () => {
             </>
           ) : <EmptyState emoji="😕" title="Не получилось" text="Попробуй другое фото или товар" />}
           <button onClick={resetTryOn} className="w-full border border-border2 text-muted2 py-4 rounded-2xl text-sm font-btn">Вернуться</button>
+                {showFortune && <NewYearFortune onClose={() => setShowFortune(false)} />}
         </main>
       )}
 
