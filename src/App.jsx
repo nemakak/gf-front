@@ -2971,7 +2971,7 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
 
       <div className="relative -mx-5 mb-6">
         <div
-          className="flex gap-2 overflow-x-auto no-scrollbar px-5 pb-1"
+          className="flex gap-2 overflow-x-auto no-scrollbar px-5 py-2 -my-2"
           style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {CATEGORIES.map(c => {
@@ -2980,7 +2980,7 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
               <button
                 key={c.key}
                 onClick={() => { haptic('light'); setCategory(c.key); }}
-                className={`shrink-0 whitespace-nowrap text-xs px-3.5 py-2 rounded-full border flex items-center gap-1.5 transition-all font-btn ${active ? 'bg-accent text-bg border-accent font-bold shadow-soft' : 'border-border2 text-muted2'}`}
+                className={`shrink-0 whitespace-nowrap text-xs px-3.5 py-2 rounded-full border flex items-center gap-1.5 transition-all font-btn ${active ? 'bg-accent text-bg border-accent font-bold' : 'xmas-chip text-muted2'}`}
               >
                 <span>{c.emoji}</span>{c.label}
               </button>
@@ -3427,30 +3427,32 @@ const closeScreen = () => {
       )}
 
       {!isTryOn && (
-        <header className={`sticky ${maintenance.on ? 'top-6' : 'top-0'} z-40 bg-bg/85 backdrop-blur-md border-b border-border1 px-4 py-3 flex items-center justify-between gap-2`}>
+      
+                <header className={`sticky ${maintenance.on ? 'top-6' : 'top-0'} z-40 bg-bg/85 backdrop-blur-md border-b px-4 py-3 flex items-center justify-between gap-2`} style={{ borderColor: 'rgba(212,175,55,0.25)' }}>
           <button onClick={() => setTab('profile')} className="flex items-center gap-2 active:scale-95 transition min-w-0 max-w-[130px] shrink">
-            <img src={user.photo_url || 'https://placehold.co/80x80/1A1412/#D4AF37?text=U'} alt="" className="w-9 h-9 rounded-full object-cover border border-border2 shrink-0" />
+            <img src={user.photo_url || 'https://placehold.co/80x80/041A12/D4AF37?text=U'} alt="" className="xmas-avatar w-9 h-9 rounded-full object-cover shrink-0" />
             <div className="text-left min-w-0">
-              <div className="text-[11px] font-medium font-btn truncate">{user.first_name || 'Гость'}</div>
-              <div className="text-[10px] text-muted font-btn truncate">@{user.username || 'user'}</div>
+              <div className="text-[11px] font-medium font-btn truncate text-[#F7F3E8]">{user.first_name || 'Гость'}</div>
+              <div className="text-[10px] font-btn truncate text-[#C9A959]">@{user.username || 'user'}</div>
             </div>
           </button>
           <div className="flex items-center gap-1.5 shrink-0">
             {user.streak_days >= 0 && (
               <StreakTimer user={user} BACKEND={BACKEND} onOpenSheet={() => setShowStreak(true)} onComplete={(newStreak) => { setStreakJustCompleted(true); setUser(u => u ? { ...u, streak_days: newStreak } : u); }} />
             )}
-            <button onClick={() => { setScreen('buyTries'); }} className="flex items-center gap-1 px-2 py-1.5 rounded-full border border-border2 text-[11px] font-btn shrink-0">
-              <span className="text-accent">✨</span>
+            <button onClick={() => { setScreen('buyTries'); }} className="xmas-pill flex items-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-btn shrink-0">
+              <span className="text-[#F7E2A6]">✨</span>
               <span>{user.balance ?? 0}</span>
-              <span className="text-accent font-bold">+</span>
+              <span className="text-[#D4AF37] font-bold">+</span>
             </button>
-            <button onClick={() => { setPreviousTab(tab); setScreen('subs'); setTab('subs'); }} className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold active:scale-95 transition font-btn shrink-0 flex items-center gap-1 text-bg`} style={{ background: mySub ? `linear-gradient(135deg, ${mySub.accent || '##D4AF37'} 0%, ${mySub.accent || '##D4AF37'}CC 100%)` : 'linear-gradient(135deg, #E5CBAA 0%, ##D4AF37 50%, #B89876 100%)', boxShadow: mySub ? `0 0 12px ${mySub.accent}80` : '0 2px 8px rgba(0,0,0,0.2)' }}>
+            <button onClick={() => { setPreviousTab(tab); setScreen('subs'); setTab('subs'); }}
+              className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold active:scale-95 transition font-btn shrink-0 flex items-center gap-1 ${mySub ? 'text-bg' : 'xmas-pill'}`}
+              style={mySub ? { background: `linear-gradient(135deg, ${mySub.accent || '#D4AF37'} 0%, ${mySub.accent || '#D4AF37'}CC 100%)`, boxShadow: `0 0 12px ${mySub.accent}80` } : undefined}>
               💎 {mySub && <span>{mySub.tries_left}</span>}
             </button>
           </div>
         </header>
-      )}
-
+      
       {toast && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-card border border-border2 text-xs px-4 py-2.5 rounded-full shadow-soft animate-slide-up font-btn">{toast}</div>}
       {welcomeBonus && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-accent text-bg text-xs px-4 py-2.5 rounded-full font-bold shadow-soft animate-slide-up font-btn">{welcomeBonus}</div>}
 
