@@ -234,10 +234,12 @@ function LikeButton({ liked, onToggle, size = 'md' }) {
     onToggle();
   };
   const sz = size === 'sm' ? 'w-7 h-7 text-sm' : 'w-9 h-9 text-lg';
-  return (
+    return (
     <button onClick={handleClick}
-      className={`${sz} rounded-full flex items-center justify-center border transition-all duration-200 active:scale-90 ${liked ? 'bg-rose-500/20 border-rose-400 text-rose-300' : 'bg-bg/80 backdrop-blur border-border2 text-muted'} ${animate ? 'animate-heart' : ''}`}>
-      {liked ? '❤️' : '🤍'}
+      className={`${sz} rounded-full flex items-center justify-center transition-all duration-200 active:scale-90 ${liked ? 'xmas-like-on' : 'xmas-like'} ${animate ? 'animate-heart' : ''}`}>
+      {liked
+        ? <span className="text-[#F7E2A6] drop-shadow-[0_0_4px_rgba(247,226,166,0.9)]">♥</span>
+        : <span className="text-[#D4AF37]">♡</span>}
     </button>
   );
 }
@@ -256,12 +258,12 @@ function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon 
 
           <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
 
-          <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-bg/85 backdrop-blur border border-border2 text-[9px] uppercase tracking-wider2 text-accentSoft font-btn">
+          <div className="xmas-badge absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full backdrop-blur text-[9px] uppercase tracking-wider2 font-btn">
             {CATEGORIES.find(c => c.key === item.category)?.label || 'Одежда'}
           </div>
 
           {onToggle ? (
-            <div className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center border ${selected ? 'bg-accent text-bg border-accent' : 'bg-bg/85 border-border2 text-title'}`}>
+            <div className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center border ${selected ? 'bg-accent text-bg border-accent' : 'xmas-badge text-title'}`}>
               {selected ? '✓' : '+'}
             </div>
           ) : (
