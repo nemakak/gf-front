@@ -395,7 +395,7 @@ function LoadingAnimation() {
         
         {/* Вращающаяся снежинка */}
         <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.8)]">
-          <g stroke="#9DB8E8" strokeWidth="2" fill="none" strokeLinecap="round">
+          <g stroke="#D4AF37" strokeWidth="2" fill="none" strokeLinecap="round">
             {/* Лучи */}
             {[0, 45, 90, 135].map(deg => (
               <g key={deg} transform={`rotate(${deg} 50 50)`}>
@@ -408,7 +408,7 @@ function LoadingAnimation() {
               </g>
             ))}
             {/* Центральная звездочка */}
-            <circle cx="50" cy="50" r="5" fill="#9DB8E8" />
+            <circle cx="50" cy="50" r="5" fill="#D4AF37" />
           </g>
         </svg>
 
@@ -418,7 +418,7 @@ function LoadingAnimation() {
         </div>
       </div>
 
-      <div className="text-xl font-btn font-bold mb-3 text-[#9DB8E8] drop-shadow-[0_0_10px_rgba(157,184,232,0.5)]">
+      <div className="text-xl font-btn font-bold mb-3 text-[#D4AF37] drop-shadow-[0_0_10px_rgba(157,184,232,0.5)]">
         Замораживаем образ...
       </div>
       <div className="text-sm text-muted transition-opacity duration-500 font-btn">{HINTS[hintIdx]}</div>
@@ -426,7 +426,7 @@ function LoadingAnimation() {
       {/* Индикатор из льдинок */}
       <div className="flex gap-2 mt-6">
         {[0, 1, 2].map(i => (
-          <div key={i} className="w-2 h-2 rotate-45 bg-[#9DB8E8] shadow-[0_0_10px_rgba(157,184,232,0.8)] animate-pulse" style={{ animationDelay: `${i * 0.2}s` }} />
+          <div key={i} className="w-2 h-2 rotate-45 bg-[#D4AF37] shadow-[0_0_10px_rgba(157,184,232,0.8)] animate-pulse" style={{ animationDelay: `${i * 0.2}s` }} />
         ))}
       </div>
 
@@ -2693,7 +2693,7 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
       {/* Карточка юзера */}
       <div className="bg-card border border-border1 rounded-3xl p-5 mb-4 flex items-center gap-4">
                         <div className="relative inline-block shrink-0">
-                  <img src={user?.photo_url || 'https://placehold.co/80x80/1A1412/D4B595?text=U'} alt="avatar" className="w-14 h-14 rounded-full object-cover border-2 border-[#9DB8E8]" />
+                  <img src={user?.photo_url || 'https://placehold.co/80x80/1A1412/D4B595?text=U'} alt="avatar" className="w-14 h-14 rounded-full object-cover border-2 border-[#D4AF37]" />
                 </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium font-btn truncate">{user?.first_name || 'Гость'}</div>
