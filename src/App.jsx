@@ -22,12 +22,6 @@ const HINTS = ['Подбираем образ…', 'Почти готово ✨'
 
 // ============ ОНБОРДИНГ-ТЕСТ ============
 const ONBOARD_QUESTIONS = [
-  { id: 'age', q: 'Сколько тебе лет?', options: [
-    { text: 'До 18', emoji: '🌱', value: 'teen' },
-    { text: '18–24', emoji: '✨', value: 'young' },
-    { text: '25–34', emoji: '💫', value: 'adult' },
-    { text: '35+',  emoji: '🌹', value: 'mature' },
-  ]},
   { id: 'style', q: 'Какой стиль тебе ближе?', options: [
     { text: 'Романтичный', emoji: '🌸', value: 'romantic', cat: 'dress' },
     { text: 'Кэжуал', emoji: '👕', value: 'casual', cat: 'top' },
