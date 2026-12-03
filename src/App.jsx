@@ -292,16 +292,15 @@ function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon 
         </div>
       </button>
 
-      <div className="px-3 pb-3 flex items-center gap-2">
+      <div className="xmas-icon-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-base active:scale-95 transition"
         <a href={shopUrl} target="_blank" rel="noreferrer"
           onClick={(e) => e.stopPropagation()}
           className="shrink-0 w-9 h-9 rounded-xl bg-bgSoft border border-border2 flex items-center justify-center text-base active:scale-95 transition">
           🛍
         </a>
-        <button
+                <button
           onClick={() => { haptic('medium'); onTryon ? onTryon(item) : onPick(item); }}
-          className="flex-1 h-9 rounded-xl text-bg active:scale-[0.97] transition-all relative overflow-hidden group"
-          style={{ background: 'linear-gradient(135deg, #E5CBAA 0%, ##D4AF37 50%, #B89876 100%)' }}
+          className="xmas-cta flex-1 h-9 rounded-xl active:scale-[0.97] transition-all group"
         >
           <span className="relative z-10 flex items-center justify-center h-full w-full text-[10px] font-bold uppercase tracking-[0.06em] font-btn leading-none">
             Примерить
@@ -757,37 +756,40 @@ function PersonalizationTest({ user, onDone, onToast }) {
 
 // ============ BOTTOM NAV ============
 function BottomNav({ active, onChange }) {
+  const ic = (active, children) => (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill={active ? 'rgba(31,138,95,0.45)' : 'none'}
+      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
+      style={{ filter: active ? 'drop-shadow(0 0 5px rgba(212,175,55,0.8))' : 'none' }}>
+      {children}
+    </svg>
+  );
   const items = [
-    { key: 'catalog', label: 'Каталог',  emoji: '👗' },
-    { key: 'search',  label: 'Поиск',    emoji: '🔍' },
-    { key: 'subs',    label: 'Подписка', emoji: '💎' },
-    { key: 'profile', label: 'Профиль',  emoji: '👤' },
+    { key: 'catalog', label: 'Каталог',  icon: (a) => ic(a, <><path d="M12 7a2 2 0 1 0-2-2"/><path d="M12 7v2l8.5 5.2a1.2 1.2 0 0 1-.6 2.2H4.1a1.2 1.2 0 0 1-.6-2.2L12 9"/></>) },
+    { key: 'search',  label: 'Поиск',    icon: (a) => ic(a, <><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></>) },
+    { key: 'subs',    label: 'Подписка', icon: (a) => ic(a, <><path d="M6 4h12l3.5 5L12 20.5 2.5 9z"/><path d="M2.5 9h19M9 4l-2 5 5 11.5M15 4l2 5-5 11.5"/></>) },
+    { key: 'profile', label: 'Профиль',  icon: (a) => ic(a, <><circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-3.8 4.2-5.5 8-5.5s6.8 1.7 8 5.5"/></>) },
   ];
   return createPortal(
-    <div className="fixed bottom-0 left-0 right-0 z-30 px-3 pointer-events-none"
-      style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 12px), 12px)' }}>
-      <nav className="mx-auto max-w-md pointer-events-auto rounded-3xl overflow-hidden"
-        style={{
-          background: 'rgba(26, 20, 18, 0.65)',
-          backdropFilter: 'blur(24px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-          border: '1px solid rgba(212, 181, 149, 0.12)',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05)',
-        }}>
-        <div className="flex items-center justify-around px-2 py-2">
+    <div className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none">
+      <nav className="xmas-nav pointer-events-auto mx-auto max-w-md"
+        style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 10px), 10px)' }}>
+        <span className="xmas-nav-spark" style={{ top: 6, left: '18%' }}>✦</span>
+        <span className="xmas-nav-spark" style={{ top: 10, left: '52%', animationDelay: '-1s' }}>✧</span>
+        <span className="xmas-nav-spark" style={{ top: 5, left: '84%', animationDelay: '-1.7s' }}>✦</span>
+        <div className="flex items-center justify-around px-2 pt-2.5 pb-1">
           {items.map(it => {
             const isActive = active === it.key;
             return (
               <button key={it.key}
                 onClick={() => { haptic('light'); onChange(it.key); }}
-                className={`flex flex-col items-center gap-0.5 py-1.5 px-4 rounded-2xl transition-all duration-300 ${isActive ? 'bg-accent/15' : ''}`}>
-                <span className={`text-lg transition-transform duration-300 ${isActive ? 'scale-110' : 'opacity-60'}`}>{it.emoji}</span>
-                <span className={`text-[9px] uppercase font-btn transition-colors ${isActive ? 'text-accent font-bold' : 'text-muted'}`}>{it.label}</span>
+                className={`flex flex-col items-center gap-0.5 py-1.5 px-4 rounded-2xl transition-all duration-300 ${isActive ? 'xmas-nav-item-active' : 'xmas-nav-item'}`}>
+                {it.icon(isActive)}
+                <span className={`text-[9px] uppercase font-btn ${isActive ? 'font-bold' : ''}`}>{it.label}</span>
               </button>
             );
           })}
         </div>
-            </nav>
+      </nav>
     </div>,
     document.body
   );
@@ -1555,8 +1557,8 @@ function StreakTimer({ user, onOpenSheet, onComplete, BACKEND }) {
       onClick={onOpenSheet}
       className={`relative flex items-center gap-1 px-2 py-1.5 rounded-full border active:scale-95 transition font-btn shrink-0 ${
         completed
-          ? 'bg-orange-500/15 border-orange-400/40'
-          : 'bg-card border-border2 opacity-70'
+          ? 'xmas-pill'
+          : 'xmas-pill opacity-80'
       }`}
     >
       {completed ? (
@@ -2962,8 +2964,8 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
 
             <div className="flex items-end justify-between mb-4">
         <div>
-          <div className="text-[10px] uppercase text-muted mb-1 font-btn">Коллекция</div>
-          <h1 className="text-2xl font-btn font-bold">Гардероб</h1>
+                    <div className="xmas-eyebrow mb-1 font-btn">Коллекция</div>
+          <h1 className="xmas-title">Гардероб</h1>
         </div>
       </div>
 
