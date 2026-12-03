@@ -24,8 +24,8 @@ export default function Snow() {
       for (const f of flakes) {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = \rgba(255,255,255,${f.o})`;→ctx.fillStyle = `rgba(255,244,214,${f.o})`;`
-ctx.shadowColor = 'rgba(200,220,255,0.9)'; → ctx.shadowColor = 'rgba(247,226,166,0.9)';
+        ctx.fillStyle = `rgba(255,244,214,${f.o})`;
+        ctx.shadowColor = 'rgba(247,226,166,0.9)';
         ctx.shadowBlur = 6;
         ctx.fill();
         f.y += f.d;
@@ -52,12 +52,7 @@ ctx.shadowColor = 'rgba(200,220,255,0.9)'; → ctx.shadowColor = 'rgba(247,226,1
   return (
     <canvas
       ref={canvasRef}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        pointerEvents: 'none',
-        zIndex: 0,
-      }}
+      style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0 }}
     />
   );
 }
