@@ -292,7 +292,7 @@ function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon 
         </div>
       </button>
 
-      <div className="xmas-icon-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-base active:scale-95 transition"
+      <div className="xmas-icon-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-base active:scale-95 transition"> 
         <a href={shopUrl} target="_blank" rel="noreferrer"
           onClick={(e) => e.stopPropagation()}
           className="shrink-0 w-9 h-9 rounded-xl bg-bgSoft border border-border2 flex items-center justify-center text-base active:scale-95 transition">
