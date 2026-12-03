@@ -342,13 +342,17 @@ button { transition: all 0.2s ease; }
 }
 /* Заголовок «Гардероб» */
 .xmas-title {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-style: italic;
-  font-weight: 600;
-  font-size: 32px;
-  line-height: 1.1;
+  font-family: 'Onest', 'Montserrat', system-ui, -apple-system, sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
   color: #FFF8E7;
-  text-shadow: 0 0 20px rgba(247, 226, 166, 0.35);
+  text-shadow:
+    0 0 14px rgba(247, 226, 166, 0.45),
+    0 0 26px rgba(212, 175, 55, 0.25),
+    0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
 /* Аватар с золотой рамкой */
