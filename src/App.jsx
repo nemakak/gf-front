@@ -190,7 +190,7 @@ function ProductImage({ src, fallback, alt, className = '' }) {
       for (const size of ['big', 'c516x688', 'c246x328'])
         add(`${host}/vol${m[2]}/part${m[3]}/${id}/images/${size}/1.webp`);
     }
-    add('https://placehold.co/400x500/1A1412/#D4AF37?text=Style+Room');
+    add('https://placehold.co/400x500/1A1412/D4AF37?text=Style+Room');
     return L;
   }, [src, fallback]);
   const url = list[i] || list[list.length - 1];
@@ -286,13 +286,13 @@ function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon 
         </div>
       </button>
 
-      <div className="xmas-icon-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-base active:scale-95 transition"> 
+            <div className="px-3 pb-3 flex items-center gap-2">
         <a href={shopUrl} target="_blank" rel="noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="shrink-0 w-9 h-9 rounded-xl bg-bgSoft border border-border2 flex items-center justify-center text-base active:scale-95 transition">
+          className="xmas-icon-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-base active:scale-95 transition">
           🛍
         </a>
-                <button
+        <button
           onClick={() => { haptic('medium'); onTryon ? onTryon(item) : onPick(item); }}
           className="xmas-cta flex-1 h-9 rounded-xl active:scale-[0.97] transition-all group"
         >
@@ -468,7 +468,7 @@ function SubscriptionSuccess({ sub, subscription, onClose }) {
     return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
   };
 
-  const accent = sub?.accent || '##D4AF37';
+  const accent = sub?.accent || '#D4AF37';
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-5"
@@ -890,9 +890,9 @@ function SubscriptionsScreen({ onBack, onBuy, subs = [], user, triesPrice = 10, 
       {!loadingMy && mySub && (
         <div className="mb-6 rounded-3xl overflow-hidden animate-slide-up"
           style={{
-            background: `linear-gradient(135deg, ${mySub.accent || '##D4AF37'} 20%, #1A1412 100%)`,
-            border: `1px solid ${mySub.accent || '##D4AF37'}`,
-            boxShadow: `0 8px 30px ${(mySub.accent || '##D4AF37')}30`,
+            background: `linear-gradient(135deg, ${mySub.accent || '#D4AF37'} 20%, #1A1412 100%)`,
+            border: `1px solid ${mySub.accent || '#D4AF37'}`,
+            boxShadow: `0 8px 30px ${(mySub.accent || '#D4AF37')}30`,
           }}>
           <div className="p-5">
             <div className="text-[10px] uppercase tracking-wider2 text-white/70 font-btn mb-2">
@@ -918,7 +918,7 @@ function SubscriptionsScreen({ onBack, onBuy, subs = [], user, triesPrice = 10, 
                 <div className="h-full rounded-full transition-all duration-500"
                   style={{
                     width: `${mySub.tries_total > 0 ? (mySub.tries_left / mySub.tries_total) * 100 : 0}%`,
-                    background: mySub.accent || '##D4AF37',
+                    background: mySub.accent || '#D4AF37',
                   }} />
               </div>
             </div>
@@ -1178,7 +1178,7 @@ function OwnTriesScreen({ user, onBack, onToast }) {
   if (resultImage) return (
     <main className="px-5 pt-5 animate-fade-in">
       <div className="text-[10px] uppercase text-muted mb-3 font-btn">Результат</div>
-      <img src={resultImage} alt="result" className="w-full rounded-2xl border border-border1 mb-5" onError={(e) => { e.target.src = 'https://placehold.co/600x800/1A1412/#D4AF37?text=Фото'; }} />
+      <img src={resultImage} alt="result" className="w-full rounded-2xl border border-border1 mb-5" onError={(e) => { e.target.src = 'https://placehold.co/600x800/1A1412/D4AF37?text=Фото'; }} />
       <div className="grid grid-cols-2 gap-3 mb-3">
         <button onClick={() => downloadImage(resultImage, 'style-room-own.jpg')} className="w-full bg-accent text-bg py-4 rounded-2xl text-xs font-bold uppercase font-btn">📥 Скачать</button>
         <button onClick={() => tgShare(resultImage)} className="w-full border border-accentSoft text-accent py-4 rounded-2xl text-xs font-bold uppercase font-btn">📤 Поделиться</button>
@@ -1235,7 +1235,7 @@ function HistoryScreen({ onBack }) {
         {items.map(it => (
           <div key={it.id} className="bg-card border border-border1 rounded-2xl overflow-hidden">
             <div className="aspect-[3/4]">
-              <img src={it.result_url} alt="" className="w-full h-full object-cover" onError={(e) => { e.target.src = 'https://placehold.co/400x500/1A1412/#D4AF37?text=Style+Room'; }} />
+              <img src={it.result_url} alt="" className="w-full h-full object-cover" onError={(e) => { e.target.src = 'https://placehold.co/400x500/1A1412/D4AF37?text=Style+Room'; }} />
             </div>
             <div className="p-2.5">
               <div className="text-[10px] text-muted line-clamp-2 h-[26px] mb-2">{it.product_name || 'Товар'}</div>
@@ -1383,7 +1383,7 @@ function LeaderboardScreen({ onBack, onPick, user, myRank }) {
             return (
               <div key={u.tg_id} className={`rounded-2xl p-3 flex items-center gap-3 animate-slide-up ${isMe ? 'bg-accent/15 border-2 border-accent' : 'bg-card border border-border1'}`}>
                 <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold font-btn ${i === 0 ? 'bg-yellow-400 text-black' : i === 1 ? 'bg-gray-300 text-black' : i === 2 ? 'bg-amber-600 text-white' : 'bg-bgSoft text-muted'}`}>#{i+1}</div>
-                <img src={u.photo_url || 'https://placehold.co/60x60/1A1412/#D4AF37?text=U'} alt="" className="w-10 h-10 rounded-full object-cover border border-border2" />
+                <img src={u.photo_url || 'https://placehold.co/60x60/1A1412/D4AF37?text=U'} alt="" className="w-10 h-10 rounded-full object-cover border border-border2" />
                 <div className="flex-1 min-w-0">
                   <div className={`text-sm font-medium truncate font-btn ${isMe ? 'text-accent' : ''}`}>{u.first_name || '—'} {isMe && '· ты'}</div>
                 </div>
@@ -1967,7 +1967,7 @@ function AdminUserSubs({ onToast }) {
 
         <div className="bg-card border border-border1 rounded-2xl p-4 mb-4">
           <div className="flex items-center gap-3">
-            <img src={selectedUser.photo_url || 'https://placehold.co/60x60/1A1412/#D4AF37?text=U'} alt="" className="w-12 h-12 rounded-full object-cover border border-border2" />
+            <img src={selectedUser.photo_url || 'https://placehold.co/60x60/1A1412/D4AF37?text=U'} alt="" className="w-12 h-12 rounded-full object-cover border border-border2" />
             <div className="flex-1 min-w-0">
               <div className="text-sm font-btn font-bold truncate">{selectedUser.first_name || '—'}</div>
               <div className="text-[10px] text-muted font-btn truncate">@{selectedUser.username || '—'} · <code>{selectedUser.tg_id}</code></div>
@@ -2060,7 +2060,7 @@ function AdminUserSubs({ onToast }) {
         {users.map(u => (
           <button key={u.tg_id} onClick={() => openUser(u)}
             className="w-full bg-card border border-border1 rounded-2xl p-3 flex items-center gap-3 text-left active:scale-[0.99]">
-            <img src={u.photo_url || 'https://placehold.co/40x40/1A1412/#D4AF37?text=U'} alt="" className="w-10 h-10 rounded-full object-cover border border-border2" />
+            <img src={u.photo_url || 'https://placehold.co/40x40/1A1412/D4AF37?text=U'} alt="" className="w-10 h-10 rounded-full object-cover border border-border2" />
             <div className="flex-1 min-w-0">
               <div className="text-xs font-btn font-bold truncate">{u.first_name || '—'}</div>
               <div className="text-[10px] text-muted font-btn truncate">@{u.username || '—'} · <code>{u.tg_id}</code></div>
@@ -2161,7 +2161,7 @@ function AdminSubscriptions({ onToast }) {
       own_tries: 0,
       duration_days: 30,
       features: [],
-      accent: '##D4AF37',
+      accent: '#D4AF37',
       image_url: '',
       bg_from: '#1A1412',
       bg_to: '#2A1F1A',
@@ -2691,7 +2691,7 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
       {/* Карточка юзера */}
       <div className="bg-card border border-border1 rounded-3xl p-5 mb-4 flex items-center gap-4">
                         <div className="relative inline-block shrink-0">
-                  <img src={user?.photo_url || 'https://placehold.co/80x80/1A1412/#D4AF37?text=U'} alt="avatar" className="w-14 h-14 rounded-full object-cover border-2 border-[#D4AF37]" />
+                  <img src={user?.photo_url || 'https://placehold.co/80x80/1A1412/D4AF37?text=U'} alt="avatar" className="w-14 h-14 rounded-full object-cover border-2 border-[#D4AF37]" />
                 </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium font-btn truncate">{user?.first_name || 'Гость'}</div>
@@ -2926,11 +2926,6 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
    return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       
-                     {/* Стильная вкладка предсказания (полуовал) */}
-      <button onClick={() => { haptic('medium'); onOpenFortune(); }} className="fixed right-0 top-[35%] z-[100] w-12 h-24 bg-gradient-to-l from-[#2196F3] to-[#1976D2] text-white flex items-center justify-center rounded-l-full shadow-[-5px_0_15px_rgba(33,150,243,0.4)] border border-r-0 border-white/20 active:scale-95 transition-transform pointer-events-auto">
-  <span className="text-2xl animate-bounce-in">🎄</span>
-</button>
-
       {/* БАННЕР ПОДПИСКИ */}
       {banner && banner.enabled && !hasActiveSub && (
         <button
@@ -3053,7 +3048,6 @@ export default function App() {
   const [showPersonalization, setShowPersonalization] = useState(false);
   const [oneTimeMsg, setOneTimeMsg] = useState(null);
   const [tab, setTab] = useState('catalog');
-  const [showFortune, setShowFortune] = useState(false);
 const [screen, setScreen] = useState(null);
 const [previousTab, setPreviousTab] = useState('catalog');
   const [catalog, setCatalog] = useState([]);
@@ -3205,7 +3199,7 @@ const closeScreen = () => {
 
           // Показываем анимацию
           setSuccessAnimation({
-            sub: subData || { name: subId, emoji: '💎', accent: '##D4AF37' },
+            sub: subData || { name: subId, emoji: '💎', accent: '#D4AF37' },
             subscription: newSub,
             isRenew: newSub && user?.streak_days >= 0,
           });
@@ -3446,6 +3440,7 @@ const closeScreen = () => {
             </button>
           </div>
         </header>
+      )}
       
       {toast && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-card border border-border2 text-xs px-4 py-2.5 rounded-full shadow-soft animate-slide-up font-btn">{toast}</div>}
       {welcomeBonus && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-accent text-bg text-xs px-4 py-2.5 rounded-full font-bold shadow-soft animate-slide-up font-btn">{welcomeBonus}</div>}
@@ -3475,7 +3470,6 @@ const closeScreen = () => {
             banner={banner} shareRef={shareRef} hasActiveSub={!!mySub} mySubLoaded={mySubLoaded} 
           />
           
-          {showFortune && <NewYearFortune onClose={() => setShowFortune(false)} />}
         </>
       )}
       
