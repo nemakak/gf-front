@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Snow from './components/Snow.jsx';
 import NewYearFortune from './components/NewYearFortune.jsx';
@@ -760,7 +761,7 @@ function BottomNav({ active, onChange }) {
     { key: 'subs',    label: 'Подписка', emoji: '💎' },
     { key: 'profile', label: 'Профиль',  emoji: '👤' },
   ];
-  return (
+  return createPortal(
     <div className="fixed bottom-0 left-0 right-0 z-30 px-3 pointer-events-none"
       style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 12px), 12px)' }}>
       <nav className="mx-auto max-w-md pointer-events-auto rounded-3xl overflow-hidden"
@@ -784,8 +785,9 @@ function BottomNav({ active, onChange }) {
             );
           })}
         </div>
-      </nav>
-    </div>
+            </nav>
+    </div>,
+    document.body
   );
 }
 
@@ -2920,22 +2922,6 @@ function StyleTestScreen({ onBack, onPick }) {
   );
 }
 
-// ============ ВИДЖЕТ ПЕЧЕНЬКИ ============
-function FortuneWidget() {
-  const [show, setShow] = useState(false);
-  return (
-    <>
-      <button 
-        onClick={() => { alert('Клик сработал!'); setShow(true); }} 
-        className="fixed right-0 top-[35%] z-[99999] w-12 h-24 bg-gradient-to-l from-[#2196F3] to-[#1976D2] text-white flex items-center justify-center rounded-l-full shadow-[-5px_0_15px_rgba(33,150,243,0.4)] border border-r-0 border-white/20 active:scale-95 transition-transform"
-      >
-        <span className="text-2xl animate-bounce-in">🎄</span>
-      </button>
-      {show && <NewYearFortune onClose={() => setShow(false)} />}
-    </>
-  );
-}
-
 // ============ КАТАЛОГ ============
 function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, onOpenSubs, banner, shareRef, hasActiveSub, mySubLoaded, onOpenFortune }) {
 
@@ -3532,14 +3518,6 @@ const closeScreen = () => {
 
                   {tab === 'catalog' && (
         <>
-          {/* Стильная вкладка предсказания (полуовал) */}
-          <button 
-            onClick={() => setShowFortune(true)} 
-            className="fixed right-0 top-[35%] z-[999] w-12 h-24 bg-gradient-to-l from-[#2196F3] to-[#1976D2] text-white flex items-center justify-center rounded-l-full shadow-[-5px_0_15px_rgba(33,150,243,0.4)] border border-r-0 border-white/20 active:scale-95 transition-transform pointer-events-auto"
-          >
-            <span className="text-2xl animate-bounce-in">🎄</span>
-          </button>
-
           <CatalogScreen catalog={catalog} loading={loading} category={category} setCategory={setCategory}
             onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike}
             onOpenMulti={() => setScreen('multi')}
@@ -3617,9 +3595,8 @@ const closeScreen = () => {
         }} />
       )}
 
-            {/* ВИДЖЕТ ПЕЧЕНЬКИ */}
-      <FortuneWidget />
-      {showFortune && <NewYearFortune onClose={() => setShowFortune(false)} />}
+                 {/* ПЕЧЕНЬКА С СУДЬБОЙ */}
+      <NewYearFortune visible={tab === 'catalog' && !screen} />
       
     </div>
   );
