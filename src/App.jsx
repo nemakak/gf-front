@@ -2953,8 +2953,8 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
 
             <div className="flex items-end justify-between mb-4">
         <div>
-                    <div className="text-[10px] uppercase tracking-wider2 text-muted mb-1 font-btn">Коллекция</div>
-<h1 className="text-3xl font-btn font-bold">Гардероб</h1>
+                    <div className="xmas-eyebrow mb-1 font-btn">Коллекция</div>
+<h1 className="xmas-title font-btn text-3xl font-bold">Гардероб</h1>
         </div>
       </div>
 
