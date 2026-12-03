@@ -3001,57 +3001,6 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
   );
 }
 
-<div className="relative z-10 flex flex-col items-center animate-fade-in">
-        {/* Заголовок */}
-        <h1 
-          className="text-3xl uppercase mb-2 text-center splash-title"
-          style={{
-            background: 'linear-gradient(135deg, #ffffff 0%, #e0ebff 40%, #9DB8E8 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            textShadow: '0 4px 30px rgba(157,184,232,0.4)',
-            fontFamily: "'Montserrat', sans-serif", 
-            fontWeight: '800',
-            letterSpacing: '0.05em',
-            lineHeight: '1.2',
-          }}
-        >
-          ИИ Примерочная
-        </h1>
-
-        {/* Подзаголовок */}
-        <div 
-          className="uppercase text-[#9DB8E8]/80 mb-12 text-center"
-          style={{
-            fontFamily: "'Montserrat', sans-serif",
-            fontWeight: '600',
-            letterSpacing: '0.4em',
-            fontSize: '11px',
-            paddingLeft: '0.4em',
-          }}
-        >
-          Style Room
-        </div>
-
-        {/* Снежинка */}
-        <div className="relative w-16 h-16">
-          <svg viewBox="0 0 100 100" className="w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(150,200,255,0.8)]">
-            <g stroke="#9DB8E8" strokeWidth="2" fill="none" strokeLinecap="round">
-              {[0, 45, 90, 135].map(deg => (
-                <g key={deg} transform={`rotate(${deg} 50 50)`}>
-                  <line x1="50" y1="10" x2="50" y2="90" />
-                  <line x1="50" y1="25" x2="38" y2="35" />
-                  <line x1="50" y1="25" x2="62" y2="35" />
-                  <line x1="50" y1="75" x2="38" y2="65" />
-                  <line x1="50" y1="75" x2="62" y2="65" />
-                </g>
-              ))}
-              <circle cx="50" cy="50" r="4" fill="#9DB8E8" />
-            </g>
-          </svg>
-        </div>
-      </div>
-
 function SplashScreen() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
