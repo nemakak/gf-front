@@ -1142,7 +1142,7 @@ function BuyTriesScreen({ onBack, onBuy, user, triesPrice = 10 }) {
 }
 
 // ============ OWN TRIES ============
-function OwnTriesScreen({ user, onBack, onToast, onUsed, onBuy }) {
+function OwnTriesScreen({ tries, unlimited, onBack, onToast, onUsed, onNoTries }) {
   const [humanImg, setHumanImg] = useState('');
   const [wbLink, setWbLink] = useState('');
   const [loading, setLoading] = useState(false);
@@ -1162,9 +1162,12 @@ function OwnTriesScreen({ user, onBack, onToast, onUsed, onBuy }) {
     onToast('Фото загружено ✓');
   } catch { onToast('Ошибка'); }
 };
+  const article = (wbLink.match(/catalog\/(\d{5,12})/i) || wbLink.match(/[?&]nm=(\d{5,12})/i) || wbLink.match(/(?<!\d)(\d{6,12})(?!\d)/))?.[1];
   const run = async () => {
+    if (!unlimited && tries <= 0) return onNoTries();
     if (!humanImg) return onToast('Загрузите фото');
-    if (!wbLink.trim()) return onToast('Вставьте ссылку WB');
+    if (!wbLink.trim()) return onToast('Вставьте ссылку или артикул');
+    if (!article) return onToast('Не вижу артикула в этом тексте');
     setLoading(true);
     try {
       const r = await fetch(`${BACKEND}/api/tryon-by-link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', humanImg, wbLink: wbLink.trim() }) });
@@ -1193,16 +1196,17 @@ function OwnTriesScreen({ user, onBack, onToast, onUsed, onBuy }) {
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       <button onClick={onBack} className="text-xs text-muted mb-5 font-btn">← Назад</button>
       <h1 className="text-2xl font-btn font-bold mb-2">Вещь мечты</h1>
-      <p className="text-xs text-muted mb-5 font-btn">Вставь ссылку на вещь с Wildberries и примерь на себя</p>
+      <p className="text-xs text-muted mb-5 font-btn">Вставь ссылку или артикул с Wildberries</p>
       <div className="bg-card border border-border2 rounded-2xl p-4 mb-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-btn">Осталось желаний</span>
-          <span className="text-lg font-btn font-bold text-accent">{user?.own_tries ?? 0}</span>
+          <span className="text-sm font-btn">Осталось примерок</span>
+          <span className="text-lg font-btn font-bold text-accent">{unlimited ? '∞' : tries}</span>
         </div>
       </div>
       <label className="block mb-4">
         <div className="text-[10px] uppercase text-muted mb-2 font-btn">🔗 Ссылка WB</div>
-        <input value={wbLink} onChange={(e) => setWbLink(e.target.value)} placeholder="https://www.wildberries.ru/catalog/..." className="w-full bg-card border border-border1 rounded-xl px-4 py-3 text-sm outline-none focus:border-accentSoft" />
+        <textarea rows={2} value={wbLink} onChange={(e) => setWbLink(e.target.value)} placeholder="Ссылка (можно вместе с текстом) или артикул" className="w-full bg-card border border-border1 rounded-xl px-4 py-3 text-sm text-title outline-none focus:border-accentSoft resize-none" />
+      {article && <p className="text-xs text-accent mt-1 mb-2">Артикул: {article}</p>}
       </label>
       <button onClick={() => fileRef.current?.click()} className="w-full bg-card border border-dashed border-border2 rounded-2xl py-8 text-sm text-muted2 mb-3 flex flex-col items-center gap-2 font-btn">
         <span className="text-2xl">{humanImg ? '✓' : '📷'}</span>
@@ -1211,8 +1215,8 @@ function OwnTriesScreen({ user, onBack, onToast, onUsed, onBuy }) {
       </button>
       <input ref={fileRef} type="file" accept="image/*" onChange={onPickFile} className="hidden" />
       {humanImg && <img src={humanImg} alt="" className="w-full max-h-72 object-contain rounded-2xl mb-4 border border-border1 animate-scale-in" />}
-      <button onClick={(user?.own_tries || 0) <= 0 ? () => onBuy(5) : run} className="btn-shine w-full disabled:opacity-30 text-bg py-4 rounded-2xl text-xs font-bold uppercase mt-4 font-btn">
-        {(user?.own_tries || 0) <= 0 ? 'Купить 5 желаний за 50 ⭐' : 'Примерить за 1 желание'}
+      <button onClick={run} className="btn-shine w-full disabled:opacity-30 text-bg py-4 rounded-2xl text-xs font-bold uppercase mt-4 font-btn">
+        Примерить · 1 примерка
       </button>
     </main>
   );
@@ -2723,9 +2727,8 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
         </button>
         <button onClick={onOpenOwn} className="relative bg-card border border-border1 rounded-2xl p-4 text-left active:scale-[0.98] transition overflow-hidden">
           <div className="text-2xl mb-1">📦</div>
-          <div className="text-2xl font-btn font-bold">{user?.own_tries ?? 0}</div>
-          <div className="text-[10px] uppercase text-muted mt-2 font-btn">Желаний</div>
-          <div className="absolute top-3 right-3 w-7 h-7 rounded-full bg-accent/15 border border-accent/40 flex items-center justify-center text-sm">🔒</div>
+          <div className="text-sm font-btn font-bold">Вещь мечты</div>
+          <div className="text-[10px] uppercase text-muted mt-2 font-btn">По ссылке</div>
         </button>
       </div>
 
@@ -3405,10 +3408,27 @@ const closeScreen = () => {
   if (k === 'subs') openScreen('subs');
 }} />;
 
+  const promoEl = promoModal && <PromoModal backend={BACKEND} onClose={() => setPromoModal(false)} onSuccess={(d) => {
+        setUser(u => ({ ...u, balance: (u.balance || 0) + d.tries, unlimited_until: d.unlimited ? new Date(Date.now() + 86400000).toISOString() : u.unlimited_until }));
+        setPromoModal(false);
+        showToast(d.unlimited ? '🎁 Безлимит на 24 часа' : `🎁 +${d.tries} на балансе`);
+      }} />;
+
   if (screen === 'subs') return <><SubscriptionsScreen onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} />{nav}</>;
   if (screen === 'buyTries') return <><BuyTriesScreen onBack={() => setScreen(null)} onBuy={buyTries} user={user} />{nav}</>;
   if (screen === 'history') return <><HistoryScreen onBack={() => setScreen(null)} />{nav}</>;
-  if (screen === 'own') return <><OwnTriesScreen user={user} onBack={() => setScreen(null)} onToast={showToast} onBuy={buyOwnTries} onUsed={() => { if (!(user.unlimited_until && new Date(user.unlimited_until) > new Date())) setUser(u => ({ ...u, own_tries: Math.max(0, (u.own_tries || 0) - 1) })); }} />{toast && <div className="fixed top-4 inset-x-4 z-50 bg-card border border-accentSoft rounded-xl px-4 py-3 text-xs text-center text-title">{toast}</div>}{nav}</>;
+  if (screen === 'own') return <>
+    <OwnTriesScreen tries={(user.balance || 0) + (mySub?.tries_left || 0)} unlimited={!!(user.unlimited_until && new Date(user.unlimited_until) > new Date())}
+      onBack={() => setScreen(null)} onToast={showToast} onNoTries={() => setPromoModal(true)}
+      onUsed={() => {
+        if (user.unlimited_until && new Date(user.unlimited_until) > new Date()) return;
+        if (mySub?.tries_left > 0) setMySub(s => ({ ...s, tries_left: s.tries_left - 1 }));
+        else setUser(u => ({ ...u, balance: Math.max(0, (u.balance || 0) - 1) }));
+      }} />
+    {promoEl}
+    {toast && <div className="fixed top-4 inset-x-4 z-50 bg-card border border-accentSoft rounded-xl px-4 py-3 text-xs text-center text-title">{toast}</div>}
+    {nav}
+  </>;
   if (screen === 'multi') return <><ComingSoonScreen onBack={() => setScreen(null)} title="Мульти-примерка в разработке" description="Скоро ты сможешь примерять сразу 2–3 вещи: топ + низ, платье + аксессуар и другие комбинации. Мы уже работаем над этим ✨" />{nav}</>;
   if (screen === 'favorites') return <><FavoritesScreen onBack={() => setScreen(null)} onPick={handleProductPick} onToast={showToast} />{nav}</>;
   if (screen === 'achievements') return <><AchievementsScreen onBack={() => setScreen(null)} />{nav}</>;
@@ -3541,11 +3561,7 @@ const closeScreen = () => {
         </main>
       )}
 
-      {promoModal && <PromoModal backend={BACKEND} onClose={() => setPromoModal(false)} onSuccess={(d) => {
-        setUser(u => ({ ...u, balance: (u.balance || 0) + d.tries, unlimited_until: d.unlimited ? new Date(Date.now() + 86400000).toISOString() : u.unlimited_until }));
-        setPromoModal(false);
-        showToast(d.unlimited ? '🎁 Безлимит на 24 часа' : `🎁 +${d.tries} на балансе`);
-      }} />}
+      {promoEl}
 
       {/* МЕНЮ ВНИЗУ (Возвращаем на место!) */}
       {!isTryOn && (
