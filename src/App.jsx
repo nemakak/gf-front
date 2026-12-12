@@ -1,3 +1,4 @@
+import PromoModal from './components/PromoModal.jsx';
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Snow from './components/Snow.jsx';
@@ -1141,7 +1142,7 @@ function BuyTriesScreen({ onBack, onBuy, user, triesPrice = 10 }) {
 }
 
 // ============ OWN TRIES ============
-function OwnTriesScreen({ user, onBack, onToast }) {
+function OwnTriesScreen({ user, onBack, onToast, onUsed, onBuy }) {
   const [humanImg, setHumanImg] = useState('');
   const [wbLink, setWbLink] = useState('');
   const [loading, setLoading] = useState(false);
@@ -1153,13 +1154,13 @@ function OwnTriesScreen({ user, onBack, onToast }) {
   try {
     // сбрасываем старое фото — анимация «уход»
     setHumanImg('');
-    showToast('Обрабатываю фото…');
+    onToast('Обрабатываю фото…');
     const compressed = await compressImage(f, 720, 0.7);
     // пауза для плавности
     await new Promise(r => setTimeout(r, 150));
     setHumanImg(compressed);
-    showToast('Фото загружено ✓');
-  } catch { showToast('Ошибка'); }
+    onToast('Фото загружено ✓');
+  } catch { onToast('Ошибка'); }
 };
   const run = async () => {
     if (!humanImg) return onToast('Загрузите фото');
@@ -1168,7 +1169,7 @@ function OwnTriesScreen({ user, onBack, onToast }) {
     try {
       const r = await fetch(`${BACKEND}/api/tryon-by-link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', humanImg, wbLink: wbLink.trim() }) });
       const d = await r.json();
-      if (d.success && d.resultUrl) { setResultImage(d.resultUrl); playReadySound(); haptic('medium'); }
+      if (d.success && d.resultUrl) { setResultImage(d.resultUrl); onUsed(); playReadySound(); haptic('medium'); }
       else onToast(d.error || 'Не получилось. Попробуй другое фото');
     } catch { onToast('Нет связи'); }
     finally { setLoading(false); }
@@ -1191,11 +1192,11 @@ function OwnTriesScreen({ user, onBack, onToast }) {
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       <button onClick={onBack} className="text-xs text-muted mb-5 font-btn">← Назад</button>
-      <h1 className="text-2xl font-btn font-bold mb-2">Свои товары</h1>
-      <p className="text-xs text-muted mb-5 font-btn">Вставь ссылку WB — примерим</p>
+      <h1 className="text-2xl font-btn font-bold mb-2">Вещь мечты</h1>
+      <p className="text-xs text-muted mb-5 font-btn">Вставь ссылку на вещь с Wildberries и примерь на себя</p>
       <div className="bg-card border border-border2 rounded-2xl p-4 mb-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-btn">Своих примерок</span>
+          <span className="text-sm font-btn">Осталось желаний</span>
           <span className="text-lg font-btn font-bold text-accent">{user?.own_tries ?? 0}</span>
         </div>
       </div>
@@ -1210,8 +1211,8 @@ function OwnTriesScreen({ user, onBack, onToast }) {
       </button>
       <input ref={fileRef} type="file" accept="image/*" onChange={onPickFile} className="hidden" />
       {humanImg && <img src={humanImg} alt="" className="w-full max-h-72 object-contain rounded-2xl mb-4 border border-border1 animate-scale-in" />}
-      <button onClick={run} disabled={(user?.own_tries || 0) <= 0} className="btn-shine w-full disabled:opacity-30 text-bg py-4 rounded-2xl text-xs font-bold uppercase mt-4 font-btn">
-        {(user?.own_tries || 0) <= 0 ? 'Купите примерки' : 'Запустить · 1 попытка'}
+      <button onClick={(user?.own_tries || 0) <= 0 ? () => onBuy(5) : run} className="btn-shine w-full disabled:opacity-30 text-bg py-4 rounded-2xl text-xs font-bold uppercase mt-4 font-btn">
+        {(user?.own_tries || 0) <= 0 ? 'Купить 5 желаний за 50 ⭐' : 'Примерить за 1 желание'}
       </button>
     </main>
   );
@@ -2723,7 +2724,7 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
         <button onClick={onOpenOwn} className="relative bg-card border border-border1 rounded-2xl p-4 text-left active:scale-[0.98] transition overflow-hidden">
           <div className="text-2xl mb-1">📦</div>
           <div className="text-2xl font-btn font-bold">{user?.own_tries ?? 0}</div>
-          <div className="text-[10px] uppercase text-muted mt-2 font-btn">Своих</div>
+          <div className="text-[10px] uppercase text-muted mt-2 font-btn">Желаний</div>
           <div className="absolute top-3 right-3 w-7 h-7 rounded-full bg-accent/15 border border-accent/40 flex items-center justify-center text-sm">🔒</div>
         </button>
       </div>
@@ -2921,7 +2922,7 @@ function StyleTestScreen({ onBack, onPick }) {
 }
 
 // ============ КАТАЛОГ ============
-function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, onOpenSubs, banner, shareRef, hasActiveSub, mySubLoaded, onOpenFortune }) {
+function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, onOpenSubs, banner, shareRef, hasActiveSub, mySubLoaded, onOpenFortune, onOpenOwn }) {
 
    return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
@@ -2957,6 +2958,11 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
 <h1 className="xmas-title font-btn text-3xl font-bold">Гардероб</h1>
         </div>
       </div>
+
+      <button onClick={() => { haptic('medium'); onOpenOwn(); }} className="w-full mb-5 bg-card border border-accentSoft rounded-2xl px-4 py-4 flex items-center gap-3 text-left active:scale-[0.99] transition">
+        <span className="text-2xl">✨</span>
+        <span><span className="block text-sm font-btn font-bold text-accent">Вещь мечты</span><span className="block text-xs text-muted">Примерка по ссылке с Wildberries</span></span>
+      </button>
 
       <div className="relative -mx-5 mb-6">
         <div
@@ -3049,6 +3055,7 @@ export default function App() {
   const [oneTimeMsg, setOneTimeMsg] = useState(null);
   const [tab, setTab] = useState('catalog');
 const [screen, setScreen] = useState(null);
+const [promoModal, setPromoModal] = useState(false);
 const [previousTab, setPreviousTab] = useState('catalog');
   const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -3250,9 +3257,12 @@ const closeScreen = () => {
     } catch { showToast('Ошибка'); }
   };
 
+  const hasTries = () => (user?.balance || 0) > 0 || (mySub?.tries_left || 0) > 0 || (user?.unlimited_until && new Date(user.unlimited_until) > new Date());
+
   const runTryOn = async () => {
   if (!selected) return showToast('Выберите товар');
   if (!humanImg) return showToast('Загрузите фото');
+  if (!hasTries()) return setPromoModal(true);
   haptic('medium');
   setTab('loading');
 
@@ -3351,6 +3361,7 @@ const closeScreen = () => {
   }, [category, user?.tg_id, loadCatalog]);
 
   const handleProductPick = (item) => {
+    if (!hasTries()) setPromoModal(true);
     haptic('light');
     setSelected(item);
     setResultImage(null);
@@ -3397,7 +3408,7 @@ const closeScreen = () => {
   if (screen === 'subs') return <><SubscriptionsScreen onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} />{nav}</>;
   if (screen === 'buyTries') return <><BuyTriesScreen onBack={() => setScreen(null)} onBuy={buyTries} user={user} />{nav}</>;
   if (screen === 'history') return <><HistoryScreen onBack={() => setScreen(null)} />{nav}</>;
-  if (screen === 'own') return <><ComingSoonScreen onBack={() => setScreen(null)} title="Примерка своих товаров" description="Скоро ты сможешь загрузить любую вещь по ссылке с Wildberries и примерить её на себя. Мы уже работаем над этим ✨" />{nav}</>;
+  if (screen === 'own') return <><OwnTriesScreen user={user} onBack={() => setScreen(null)} onToast={showToast} onBuy={buyOwnTries} onUsed={() => { if (!(user.unlimited_until && new Date(user.unlimited_until) > new Date())) setUser(u => ({ ...u, own_tries: Math.max(0, (u.own_tries || 0) - 1) })); }} />{toast && <div className="fixed top-4 inset-x-4 z-50 bg-card border border-accentSoft rounded-xl px-4 py-3 text-xs text-center text-title">{toast}</div>}{nav}</>;
   if (screen === 'multi') return <><ComingSoonScreen onBack={() => setScreen(null)} title="Мульти-примерка в разработке" description="Скоро ты сможешь примерять сразу 2–3 вещи: топ + низ, платье + аксессуар и другие комбинации. Мы уже работаем над этим ✨" />{nav}</>;
   if (screen === 'favorites') return <><FavoritesScreen onBack={() => setScreen(null)} onPick={handleProductPick} onToast={showToast} />{nav}</>;
   if (screen === 'achievements') return <><AchievementsScreen onBack={() => setScreen(null)} />{nav}</>;
@@ -3466,6 +3477,7 @@ const closeScreen = () => {
             onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike}
             onOpenMulti={() => setScreen('multi')}
             onOpenSearch={() => setTab('search')}
+            onOpenOwn={() => setScreen('own')}
             onOpenSubs={() => { setPreviousTab('catalog'); setScreen('subs'); setTab('subs'); }}
             banner={banner} shareRef={shareRef} hasActiveSub={!!mySub} mySubLoaded={mySubLoaded} 
           />
@@ -3528,6 +3540,12 @@ const closeScreen = () => {
           <button onClick={resetTryOn} className="w-full border border-border2 text-muted2 py-4 rounded-2xl text-sm font-btn">Вернуться</button>
         </main>
       )}
+
+      {promoModal && <PromoModal backend={BACKEND} onClose={() => setPromoModal(false)} onSuccess={(d) => {
+        setUser(u => ({ ...u, balance: (u.balance || 0) + d.tries, unlimited_until: d.unlimited ? new Date(Date.now() + 86400000).toISOString() : u.unlimited_until }));
+        setPromoModal(false);
+        showToast(d.unlimited ? '🎁 Безлимит на 24 часа' : `🎁 +${d.tries} на балансе`);
+      }} />}
 
       {/* МЕНЮ ВНИЗУ (Возвращаем на место!) */}
       {!isTryOn && (
