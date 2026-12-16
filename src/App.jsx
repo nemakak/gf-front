@@ -3,13 +3,210 @@ import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Snow from './components/Snow.jsx';
 import NewYearFortune from './components/NewYearFortune.jsx';
-import ReferralBanner from './components/ReferralBanner.jsx';
-import ReferralsScreen from './components/ReferralsScreen.jsx';
-import ReferralRewardModal from './components/ReferralRewardModal.jsx';
-import { refLink as makeRefLink, copyText, triesWord } from './components/referralUtils.js';
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
 const PROXY_URL = 'https://gf-images.maxgamingbrawlstars.workers.dev';
+
+// ============================================================
+// 👥 РЕФЕРАЛЬНАЯ СИСТЕМА (утилиты и компоненты встроены в этот файл)
+// ============================================================
+const BOT_USERNAME = 'GFstyleroom_bot';
+
+// Формат ссылки: https://t.me/{bot}?start=ref_{user_id}
+const makeRefLink = (tgId) => `https://t.me/${BOT_USERNAME}?start=ref_${tgId || 0}`;
+
+
+// Копирование в буфер: современный API, а если WebView не даёт — запасной способ
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch { return false; }
+}
+
+// Открыть окно «Поделиться» в Telegram
+function shareLink(link, text = 'Зацени — можно примерять одежду прямо на себя ✨') {
+  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+  try {
+    if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(url);
+    else window.open(url, '_blank');
+  } catch { window.open(url, '_blank'); }
+}
+
+function pluralRu(n, one, few, many) {
+  const a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b > 1 && b < 5) return few;
+  if (b === 1) return one;
+  return many;
+}
+const triesWord = (n) => pluralRu(n, 'примерка', 'примерки', 'примерок');
+const peopleWord = (n) => pluralRu(n, 'человек', 'человека', 'человек');
+
+// Баннер на главном экране (сразу под шапкой): счётчики, прогресс, кнопка «Пригласить друга»
+function ReferralBanner({ info, onInvite, onOpen }) {
+  if (!info) return null; // гость или данные ещё не загрузились
+  const count = info.referralCount || 0;
+  const done = 10 - info.remainingToMilestone;           // сколько друзей набрано в текущей десятке
+  const pct = Math.max(0, Math.min(100, (done / 10) * 100));
+  const left = info.remainingToMilestone;
+
+  return (
+    <div className="w-full mb-5 rounded-2xl border border-accentSoft bg-card p-4 animate-slide-up">
+      <div className="flex items-center justify-between mb-3">
+        <div className="xmas-eyebrow font-btn">Приглашай друзей</div>
+        <button onClick={() => { haptic('light'); onOpen(); }} className="text-[10px] text-accent font-btn active:scale-95 transition">Мои приглашения →</button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 mb-3">
+        <div>
+          <div className="text-2xl font-btn font-bold text-title">{count}</div>
+          <div className="text-[10px] uppercase text-muted font-btn">Приглашено</div>
+        </div>
+        <div>
+          <div className="text-2xl font-btn font-bold text-title">{info.earnedTries || 0}</div>
+          <div className="text-[10px] uppercase text-muted font-btn">Заработано примерок</div>
+        </div>
+      </div>
+
+      {/* Прогресс до ближайшего рубежа */}
+      <div className="h-2 rounded-full bg-bg overflow-hidden mb-1.5" style={{ border: '1px solid rgba(212,175,55,0.3)' }}>
+        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: 'linear-gradient(90deg,#C9A959,#F7E2A6)' }} />
+      </div>
+      <div className="text-[11px] text-muted2 font-btn mb-1">
+        До +{info.milestoneReward} примерок: осталось {left} {pluralRu(left, 'человек', 'человека', 'человек')}
+      </div>
+      {count < info.firstN && (
+        <div className="text-[10px] text-muted font-btn mb-1">Каждый из первых {info.firstN} друзей — ещё +{info.firstReward} примерка</div>
+      )}
+      {info.pendingReferrals > 0 && (
+        <div className="text-[10px] text-muted font-btn mb-1">⏳ Ждут первой примерки: {info.pendingReferrals}</div>
+      )}
+
+      <button onClick={() => { haptic('medium'); onInvite(); }} className="xmas-cta w-full mt-3 py-3.5 rounded-2xl text-xs font-bold uppercase active:scale-[0.98] transition font-btn">
+        👥 Пригласить друга
+      </button>
+    </div>
+  );
+}
+
+// Модалка при достижении рубежа (10, 20, 30…). Стиль как у PromoModal.jsx
+function ReferralRewardModal({ reward, onClose }) {
+  if (!reward) return null;
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center px-6" onClick={onClose}>
+      <div className="w-full max-w-sm bg-card border border-accentSoft rounded-3xl p-6 text-center animate-scale-in" onClick={(e) => e.stopPropagation()}>
+        <div className="text-5xl mb-2">🎉</div>
+        <h2 className="text-lg font-btn font-bold text-title mb-2">Ты пригласил {reward.count} друзей!</h2>
+        <p className="text-sm text-muted2 mb-1 font-btn">+{reward.amount} {triesWord(reward.amount)} зачислено</p>
+        <p className="text-xs text-muted mb-5">Следующая награда — на {reward.next} приглашённых</p>
+        <button onClick={onClose} className="xmas-cta w-full py-4 rounded-2xl text-xs font-bold font-btn">Круто!</button>
+      </div>
+    </div>
+  );
+}
+
+const fmtDate = (d) => { try { return new Date(d).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }); } catch { return ''; } };
+
+// Раздел профиля «Мои приглашения»
+function ReferralsScreen({ backend, user, info, onBack, onToast }) {
+  const [items, setItems] = useState(null); // null = грузим
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`${backend}/api/referral/list`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
+    }).then(r => r.json()).then(d => { if (alive) { if (d.success) setItems(d.items || []); else { setItems([]); setError(true); } } })
+      .catch(() => { if (alive) { setItems([]); setError(true); } });
+    return () => { alive = false; };
+  }, [backend]);
+
+  const link = info?.link || makeRefLink(user?.tg_id);
+  const copy = async () => {
+    haptic('medium');
+    const ok = await copyText(link);
+    try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred(ok ? 'success' : 'error'); } catch {}
+    onToast(ok ? '🔗 Ссылка скопирована' : 'Не удалось скопировать');
+  };
+
+  const count = info?.referralCount || 0;
+  const total = count + (info?.pendingReferrals || 0);
+  const left = info?.remainingToMilestone ?? 10;
+  const done = 10 - left;
+
+  return (
+    <main className="px-5 pt-5 pb-24 animate-fade-in">
+      <button onClick={onBack} className="text-xs text-muted mb-5 font-btn">← Назад</button>
+      <h1 className="text-2xl font-btn font-bold mb-5">Мои приглашения</h1>
+
+      <div className="bg-card border border-accentSoft rounded-2xl p-4 mb-4">
+        <div className="grid grid-cols-2 gap-3 mb-3">
+          <div>
+            <div className="text-2xl font-btn font-bold">{total}</div>
+            <div className="text-[10px] uppercase text-muted font-btn">Всего приглашено</div>
+          </div>
+          <div>
+            <div className="text-2xl font-btn font-bold">{info?.earnedTries || 0}</div>
+            <div className="text-[10px] uppercase text-muted font-btn">Заработано примерок</div>
+          </div>
+        </div>
+        <div className="h-2 rounded-full bg-bg overflow-hidden mb-1.5" style={{ border: '1px solid rgba(212,175,55,0.3)' }}>
+          <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(0, Math.min(100, (done / 10) * 100))}%`, background: 'linear-gradient(90deg,#C9A959,#F7E2A6)' }} />
+        </div>
+        <div className="text-[11px] text-muted2 font-btn">
+          До +{info?.milestoneReward ?? 5} примерок: осталось {left} {pluralRu(left, 'человек', 'человека', 'человек')}
+        </div>
+        <div className="text-[10px] text-muted font-btn mt-2 leading-relaxed">
+          Друг засчитывается после своей первой примерки. Первые {info?.firstN ?? 5} друзей — по +{info?.firstReward ?? 1} примерке, а каждый 10-й — +{info?.milestoneReward ?? 5}.
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 mb-5">
+        <button onClick={copy} className="xmas-cta py-3.5 rounded-2xl text-xs font-bold active:scale-[0.98] transition font-btn">🔗 Скопировать</button>
+        <button onClick={() => { haptic('medium'); shareLink(link); }} className="bg-bgSoft border border-border2 text-accent py-3.5 rounded-2xl text-xs font-bold active:scale-[0.98] transition font-btn">📤 Отправить</button>
+      </div>
+
+      {items === null ? (
+        <div className="space-y-2">{[0, 1, 2].map(i => <div key={i} className="h-16 shimmer rounded-2xl" />)}</div>
+      ) : items.length === 0 ? (
+        <div className="text-center py-10">
+          <div className="text-4xl mb-3">👯‍♀️</div>
+          <div className="text-sm font-btn font-bold mb-1">{error ? 'Не получилось загрузить' : 'Пока никого'}</div>
+          <div className="text-xs text-muted font-btn">{error ? 'Проверь связь и зайди ещё раз' : 'Пригласи друга и получи +1 примерку'}</div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {items.map(it => {
+            const ok = it.status === 'confirmed';
+            const name = it.first_name || 'Друг';
+            return (
+              <div key={it.invited_id} className="bg-card border border-border1 rounded-2xl p-3 flex items-center gap-3">
+                {it.photo_url
+                  ? <img src={it.photo_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0 border border-accentSoft" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                  : <div className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center bg-bgSoft border border-accentSoft text-accent text-sm font-btn font-bold">{name.slice(0, 1).toUpperCase()}</div>}
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-btn truncate">{name}</div>
+                  <div className="text-[10px] text-muted font-btn">{fmtDate(ok ? it.confirmed_at : it.created_at)} · {ok ? '✅ засчитан' : '⏳ ожидает первой примерки'}</div>
+                </div>
+                {ok && <div className="text-xs font-btn font-bold text-accent shrink-0">{it.reward > 0 ? `+${it.reward} ${triesWord(it.reward)}` : 'без награды'}</div>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </main>
+  );
+}
+
 const BUY_STARS_URL = 'https://buynstars.com/?ref=5wsgoi6fjrn2';
 
 const CATEGORIES = [
