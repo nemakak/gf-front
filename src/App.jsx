@@ -3,6 +3,10 @@ import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Snow from './components/Snow.jsx';
 import NewYearFortune from './components/NewYearFortune.jsx';
+import ReferralBanner from './components/ReferralBanner.jsx';
+import ReferralsScreen from './components/ReferralsScreen.jsx';
+import ReferralRewardModal from './components/ReferralRewardModal.jsx';
+import { refLink as makeRefLink, copyText, triesWord } from './components/referralUtils.js';
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
 const PROXY_URL = 'https://gf-images.maxgamingbrawlstars.workers.dev';
@@ -2660,7 +2664,7 @@ function AdminCleanup({ onToast, onCatalogRefreshed }) {
 }
 
 // ============ PROFILE ============
-function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory, onOpenOwn, onOpenMulti, onOpenAchievements, onOpenLeaderboard, onOpenFavorites, onOpenGift, onOpenAdmin, onToast }) {
+function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory, onOpenOwn, onOpenMulti, onOpenAchievements, onOpenLeaderboard, onOpenFavorites, onOpenGift, onOpenAdmin, onToast, referral, onOpenReferrals }) {
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoCode, setPromoCode] = useState('');
   const [promoLoading, setPromoLoading] = useState(false);
@@ -2735,6 +2739,7 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
       {/* Список кнопок */}
       <div className="space-y-2 mb-4">
         <button onClick={onOpenHistory} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">🕓 Мои примерки</span><span className="text-muted">→</span></button>
+        <button onClick={onOpenReferrals} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">👥 Мои приглашения</span><span className="text-muted text-xs">{referral ? `${referral.referralCount + (referral.pendingReferrals || 0)} →` : '→'}</span></button>
         <button onClick={onOpenFavorites} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">❤️ Избранное</span><span className="text-muted">→</span></button>
         <button onClick={onOpenAchievements} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">🏆 Достижения</span><span className="text-muted">→</span></button>
         <button onClick={onOpenLeaderboard} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">👑 Лидеры</span><span className="text-muted">→</span></button>
@@ -2925,10 +2930,13 @@ function StyleTestScreen({ onBack, onPick }) {
 }
 
 // ============ КАТАЛОГ ============
-function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, onOpenSubs, banner, shareRef, hasActiveSub, mySubLoaded, onOpenFortune, onOpenOwn }) {
+function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, onOpenSubs, banner, shareRef, hasActiveSub, mySubLoaded, onOpenFortune, onOpenOwn, referral, onInviteCopy, onOpenReferrals }) {
 
    return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
+
+      {/* 👥 РЕФЕРАЛЬНЫЙ БАННЕР */}
+      <ReferralBanner info={referral} onInvite={onInviteCopy} onOpen={onOpenReferrals} />
       
       {/* БАННЕР ПОДПИСКИ */}
       {banner && banner.enabled && !hasActiveSub && (
@@ -3084,6 +3092,47 @@ const fileRef = useRef(null);
   const seed = useMemo(() => Math.random().toString(36).slice(2, 10), []);
 
   const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2500); };
+
+  // 👥 Реферальная система
+  const [referral, setReferral] = useState(null);      // сводка: счётчики, прогресс, ссылка
+  const [refReward, setRefReward] = useState(null);    // данные для модалки рубежа
+  const shownRewardIds = useRef(new Set());            // чтобы не показывать одну награду дважды
+
+  const applyReferral = useCallback((info) => {
+    if (!info) return;
+    setReferral(info);
+    if (typeof info.balance === 'number') setUser(u => (u ? { ...u, balance: info.balance } : u));
+    const fresh = (info.unseen || []).filter(x => !shownRewardIds.current.has(x.id));
+    if (!fresh.length) return;
+    fresh.forEach(x => shownRewardIds.current.add(x.id));
+    const plainSum = fresh.filter(x => !x.milestone && x.amount > 0).reduce((a, x) => a + x.amount, 0);
+    const miles = fresh.filter(x => x.milestone);
+    if (plainSum > 0) {                                // toast за приглашения 1–5
+      setToast(`🎉 +${plainSum} ${triesWord(plainSum)} за приглашение`);
+      setTimeout(() => setToast(''), 3500);
+    }
+    if (miles.length) {                                // модалка за рубеж 10/20/30…
+      const last = miles[miles.length - 1];
+      setRefReward({ count: last.position, amount: miles.reduce((a, x) => a + x.amount, 0), next: last.position + 10 });
+      try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch {}
+    }
+    fetch(`${BACKEND}/api/referral/seen`, {            // отмечаем показанными
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', ids: fresh.map(x => x.id) }),
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!user?.tg_id) return;                          // гость без initData — рефералку не грузим
+    const load = () => fetch(`${BACKEND}/api/referral/info`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
+    }).then(r => r.json()).then(d => { if (d.success) applyReferral(d); }).catch(() => {});
+    const t = setInterval(load, 60000);
+    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
+  }, [user?.tg_id, applyReferral]);
   const openScreen = (name) => {
   setPreviousTab(tab);
   setScreen(name);
@@ -3110,6 +3159,8 @@ const closeScreen = () => {
     }).then(r => r.json()).then(d => {
       if (d.success) {
         setUser(d.user);
+        if (d.referral) applyReferral(d.referral);
+        if (d.is_new_user && d.first_free_tries > 0) { setWelcomeBonus(`🎁 +${d.first_free_tries} бесплатная примерка!`); setTimeout(() => setWelcomeBonus(null), 4500); }
                 // 🎁 Обработка подарочной ссылки
         const sp = tg?.initDataUnsafe?.start_param || '';
         if (sp.startsWith('gift_')) {
@@ -3324,13 +3375,23 @@ const closeScreen = () => {
 
   const shareRef = () => {
     haptic('medium');
-    const refLink = `https://t.me/GFstyleroom_bot/app?startapp=ref_${user?.tg_id || 0}`;
+    const refLink = referral?.link || makeRefLink(user?.tg_id);
     const text = 'Зацени — можно примерять одежду прямо на себя ✨';
     const url = `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent(text)}`;
     window.Telegram?.WebApp?.openTelegramLink?.(url) || window.open(url, '_blank');
   };
 
+  // 👥 «Пригласить друга» с баннера: копируем ссылку + haptic
+  const inviteCopy = async () => {
+    haptic('medium');
+    const ok = await copyText(referral?.link || makeRefLink(user?.tg_id));
+    try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred(ok ? 'success' : 'error'); } catch {}
+    showToast(ok ? '🔗 Ссылка скопирована — отправь подруге' : 'Не удалось скопировать');
+  };
+
   const finishOnboarding = () => {
+    // просим разрешение писать в чат — иначе бот не сможет прислать уведомления о наградах
+    try { const tg = window.Telegram?.WebApp; if (tg?.initDataUnsafe?.user?.allows_write_to_pm !== true) tg?.requestWriteAccess?.(); } catch {}
     localStorage.setItem('gf_onboarded', '1');
     setShowOnboarding(false);
     fetch(`${BACKEND}/api/onboarded`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }) }).catch(() => {});
@@ -3416,6 +3477,12 @@ const closeScreen = () => {
 
   if (screen === 'subs') return <><SubscriptionsScreen onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} />{nav}</>;
   if (screen === 'buyTries') return <><BuyTriesScreen onBack={() => setScreen(null)} onBuy={buyTries} user={user} />{nav}</>;
+  if (screen === 'referrals') return <>
+    <ReferralsScreen backend={BACKEND} user={user} info={referral} onBack={() => setScreen(null)} onToast={showToast} />
+    {toast && <div className="fixed top-4 inset-x-4 z-50 bg-card border border-accentSoft rounded-xl px-4 py-3 text-xs text-center text-title">{toast}</div>}
+    {refReward && <ReferralRewardModal reward={refReward} onClose={() => setRefReward(null)} />}
+    {nav}
+  </>;
   if (screen === 'history') return <><HistoryScreen onBack={() => setScreen(null)} />{nav}</>;
   if (screen === 'own') return <>
     <OwnTriesScreen tries={(user.balance || 0) + (mySub?.tries_left || 0)} unlimited={!!(user.unlimited_until && new Date(user.unlimited_until) > new Date())}
@@ -3474,6 +3541,7 @@ const closeScreen = () => {
       )}
       
       {toast && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-card border border-border2 text-xs px-4 py-2.5 rounded-full shadow-soft animate-slide-up font-btn">{toast}</div>}
+      {refReward && <ReferralRewardModal reward={refReward} onClose={() => setRefReward(null)} />}
       {welcomeBonus && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-accent text-bg text-xs px-4 py-2.5 rounded-full font-bold shadow-soft animate-slide-up font-btn">{welcomeBonus}</div>}
 
       {successAnimation && (
@@ -3500,6 +3568,7 @@ const closeScreen = () => {
             onOpenOwn={() => setScreen('own')}
             onOpenSubs={() => { setPreviousTab('catalog'); setScreen('subs'); setTab('subs'); }}
             banner={banner} shareRef={shareRef} hasActiveSub={!!mySub} mySubLoaded={mySubLoaded} 
+            referral={referral} onInviteCopy={inviteCopy} onOpenReferrals={() => setScreen('referrals')}
           />
           
         </>
@@ -3514,6 +3583,7 @@ const closeScreen = () => {
           onOpenMulti={() => setScreen('multi')} onOpenAchievements={() => setScreen('achievements')}
           onOpenLeaderboard={() => setScreen('leaderboard')} onOpenFavorites={() => setScreen('favorites')}
           onOpenGift={() => setScreen('gift')} onOpenAdmin={() => setScreen('admin')} onToast={showToast} 
+          referral={referral} onOpenReferrals={() => setScreen('referrals')}
         />
       )}
 
