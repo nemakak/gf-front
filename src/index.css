@@ -450,4 +450,79 @@ button { transition: all 0.2s ease; }
   to   { opacity: 1; }
 }
 .app-fade-in { animation: appFadeIn 0.6s ease-out; }
+/* =====================================================================
+   🎡 ЭКРАНЫ БОНУСОВ, КОЛЕСА И ГЛАВНОЙ (классы sr-* и wheel-*)
+   Раньше лежало в отдельном sr-ui.css, теперь живёт здесь.
+   В именах нет слова «card» — на него висит глобальное стекло-правило.
+   ===================================================================== */
+.sr-font { font-family: 'Onest', system-ui, sans-serif; }
+.sr-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #C9A959; }
+.sr-h1 { font-size: 26px; line-height: 1.15; font-weight: 700; color: #F7F3E8; }
+.sr-h2 { font-size: 17px; line-height: 1.25; font-weight: 700; color: #F7F3E8; }
+.sr-text { font-size: 14px; line-height: 1.45; color: #E6DFC4; }
+.sr-small { font-size: 12px; line-height: 1.4; color: #A9A27A; }
+.sr-num { font-weight: 700; color: #F7E2A6; font-variant-numeric: tabular-nums; }
+.sr-gold-text { background: linear-gradient(90deg, #F7E2A6, #D4AF37, #F7E2A6); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; }
+
+.sr-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 15px 18px; border-radius: 18px; border: 1px solid transparent; font-family: 'Onest', system-ui, sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: transform 0.15s, opacity 0.2s; }
+.sr-btn:active:not(:disabled) { transform: scale(0.97); }
+.sr-btn:disabled { opacity: 0.45; cursor: default; }
+.sr-btn-gold { background: linear-gradient(135deg, #F7E2A6, #D4AF37); color: #2a1d00; box-shadow: 0 6px 18px rgba(212, 175, 55, 0.3); }
+.sr-btn-ruby { background: linear-gradient(135deg, #8F1426, #5E0B18); color: #FFF4CF; border-color: rgba(247, 226, 166, 0.5); box-shadow: 0 6px 18px rgba(143, 20, 38, 0.45); }
+.sr-btn-ghost { background: transparent; color: #F7E2A6; border-color: rgba(212, 175, 55, 0.45); }
+.sr-btn-sm { padding: 11px 14px; font-size: 13px; border-radius: 14px; }
+
+.sr-panel { background: #07241A; border: 1px solid #24402F; border-radius: 20px; }
+.sr-panel-hot { background: linear-gradient(135deg, #5E0B18, #8F1426 75%); border: 1px solid rgba(247, 226, 166, 0.55); border-radius: 20px; box-shadow: 0 8px 24px rgba(143, 20, 38, 0.4); }
+.sr-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border-radius: 18px; text-align: left; background: #07241A; border: 1px solid #24402F; color: #F7F3E8; transition: transform 0.15s; }
+.sr-tile:active { transform: scale(0.97); }
+.sr-tile-hot { background: linear-gradient(135deg, #5E0B18, #8F1426); border-color: rgba(247, 226, 166, 0.55); }
+.sr-tile-badge { position: absolute; top: -8px; right: 10px; padding: 2px 8px; border-radius: 999px; background: #F7E2A6; color: #2a1d00; font-size: 10px; font-weight: 700; }
+.sr-chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: #07241A; border: 1px solid #24402F; color: #E6DFC4; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.sr-chip-on { background: linear-gradient(135deg, #8F1426, #5E0B18); border-color: rgba(247, 226, 166, 0.6); color: #FFF4CF; }
+.sr-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; background: #07241A; border: 1px solid #24402F; color: #F7F3E8; text-align: left; }
+.sr-row-ico { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 12px; font-size: 18px; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35); }
+.sr-input { width: 100%; padding: 13px 14px; border-radius: 14px; background: #041A12; border: 1px solid #24402F; color: #F7F3E8; font-size: 15px; font-family: inherit; outline: none; }
+.sr-input:focus { border-color: #D4AF37; }
+.sr-back { display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px; border-radius: 999px; background: #07241A; border: 1px solid #24402F; color: #F7E2A6; font-size: 13px; font-weight: 600; }
+.sr-streak { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: rgba(232, 115, 26, 0.18); border: 1px solid rgba(232, 115, 26, 0.5); color: #FFB066; font-size: 12px; font-weight: 600; }
+.sr-bar { height: 6px; border-radius: 99px; background: #041A12; border: 1px solid rgba(212, 175, 55, 0.3); overflow: hidden; }
+.sr-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #C9A959, #F7E2A6); transition: width 0.7s; }
+.sr-dot { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #041A12; border: 1px solid #24402F; color: #A9A27A; font-size: 13px; font-weight: 700; }
+.sr-dot-on { background: linear-gradient(135deg, #F7E2A6, #D4AF37); border-color: #F7E2A6; color: #2a1d00; }
+.sr-ticker { overflow: hidden; min-height: 18px; }
+.sr-ticker span { display: block; animation: slideUp 0.5s ease-out both; }
+.sr-hint-pulse { animation: srPulse 1.6s ease-in-out infinite; }
+@keyframes srPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+.sr-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 300; max-width: 88vw; padding: 12px 18px; border-radius: 16px; background: #0B3324; border: 1px solid rgba(212, 175, 55, 0.5); color: #F7F3E8; font-size: 14px; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); animation: fadeIn 0.25s ease-out; }
+.sr-overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.78); animation: fadeIn 0.2s ease-out; }
+.sr-modal { position: relative; overflow: hidden; width: 100%; max-width: 340px; padding: 28px 22px 22px; border-radius: 28px; text-align: center; background: linear-gradient(160deg, #0B3324, #041A12); border: 1px solid rgba(212, 175, 55, 0.6); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); animation: scaleIn 0.3s ease-out; }
+.sr-modal-jackpot { border-color: #F7E2A6; box-shadow: 0 0 60px rgba(247, 226, 166, 0.45), 0 20px 60px rgba(0, 0, 0, 0.6); }
+.sr-modal-emoji { font-size: 56px; line-height: 1; margin-bottom: 10px; }
+.sr-nudge { position: fixed; left: 12px; right: 12px; bottom: 88px; z-index: 150; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 20px; background: linear-gradient(135deg, #5E0B18, #8F1426); border: 1px solid rgba(247, 226, 166, 0.6); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); animation: slideUp 0.4s ease-out both; }
+.sr-nudge-ico { font-size: 28px; }
+
+/* конфетти */
+.sr-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.sr-confetti i { position: absolute; top: -12px; height: 10px; border-radius: 2px; animation: srConfetti linear forwards; }
+@keyframes srConfetti { to { transform: translate(var(--dx), 460px) rotate(var(--rot)); opacity: 0; } }
+
+/* колесо */
+.wheel-stage { position: relative; width: min(86vw, 340px); aspect-ratio: 1 / 1; margin-left: auto; margin-right: auto; }
+.wheel-glow { position: absolute; inset: -8%; border-radius: 50%; background: radial-gradient(circle, rgba(212, 175, 55, 0.28), transparent 68%); animation: srPulse 3s ease-in-out infinite; }
+.wheel-rays { position: absolute; inset: -18%; border-radius: 50%; opacity: 0; pointer-events: none; background: repeating-conic-gradient(from 0deg, rgba(247, 226, 166, 0) 0 10deg, rgba(247, 226, 166, 0.22) 10deg 20deg); -webkit-mask-image: radial-gradient(circle, transparent 40%, #000 60%, transparent 72%); mask-image: radial-gradient(circle, transparent 40%, #000 60%, transparent 72%); }
+.wheel-rays-jackpot { opacity: 1; animation: spin 8s linear infinite; }
+.wheel-bulb { position: absolute; width: 2.6%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: #FFF3C4; box-shadow: 0 0 8px #F7E2A6, 0 0 14px rgba(212, 175, 55, 0.7); animation: wheelBlink 1.2s ease-in-out infinite; }
+.wheel-bulbs-fast .wheel-bulb { animation-duration: 0.25s; }
+@keyframes wheelBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.wheel-rotor { position: absolute; will-change: transform; }
+.wheel-pointer { position: absolute; top: -3%; left: 50%; width: 9%; transform: translateX(-50%); z-index: 5; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6)); }
+.wheel-pointer-shine { animation: srPulse 2.4s ease-in-out infinite; }
+.wheel-hub { position: absolute; left: 50%; top: 50%; width: 24%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 6; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FF6A7E, #C42B45 55%, #6b0f1f); border: 3px solid #F7E2A6; color: #FFF4CF; font-family: 'Onest', system-ui, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(255, 255, 255, 0.25); transition: transform 0.15s; }
+.wheel-hub:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.94); }
+.wheel-hub:disabled { opacity: 0.75; }
+.wheel-wobble { animation: wheelWobble 0.34s ease-out; }
+@keyframes wheelWobble { 0% { transform: rotate(0); } 30% { transform: rotate(-1.6deg); } 60% { transform: rotate(1deg); } 100% { transform: rotate(0); } }
+
 @tailwind utilities;
