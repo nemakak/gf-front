@@ -159,7 +159,7 @@ export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, trie
               <div className="text-4xl">{mySub.emoji}</div>
               <div className="flex-1">
                 <div className="text-xl font-btn font-bold text-white">{mySub.name}</div>
-                <div className="text-xs text-white/80 font-btn">💎 Подписка на месяц · до {formatDate(mySub.expires_at)}</div>
+                <div className="text-xs text-white/80 font-btn">👑 Подписка на месяц · до {formatDate(mySub.expires_at)}</div>
               </div>
             </div>
 
@@ -292,7 +292,7 @@ export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, trie
                 onClick={() => handleBuy(sub)}
                 className="xmas-cta w-full py-4 rounded-2xl text-xs font-bold uppercase active:scale-[0.98] transition font-btn mb-2"
               >
-                {isActive ? `💎 Продлить за ${sub.price}⭐️${per}` : `🎁 Оформить за ${sub.price}⭐️${per}`}
+                {isActive ? `👑 Продлить за ${sub.price}⭐️${per}` : `🎁 Оформить за ${sub.price}⭐️${per}`}
               </button>
 
               <a href={BUY_STARS_URL} target="_blank" rel="noreferrer"
