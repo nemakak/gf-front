@@ -1,37 +1,28 @@
 import { useState } from 'react';
 
-// Компактное «спрятанное» окошко приглашений на главном экране.
-// Свёрнуто в тонкую строку, раскрывается по нажатию.
+// Компактное «спрятанное» окошко приглашений на главном экране (бонусная механика).
+// Свёрнуто в тонкую строку, раскрывается по нажатию. Тексты — с сервера (progress_text, balance_text).
 
 function hap(t = 'light') { try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(t); } catch {} }
-
-function pluralRu(n, one, few, many) {
-  const a = Math.abs(n) % 100, b = a % 10;
-  if (a > 10 && a < 20) return many;
-  if (b > 1 && b < 5) return few;
-  if (b === 1) return one;
-  return many;
-}
 
 export default function ReferralCompact({ info, onInvite, onOpen }) {
   const [open, setOpen] = useState(false);
   if (!info) return null; // гость или данные ещё не загрузились
 
-  const count = info.referralCount || 0;
-  const left = info.remainingToMilestone ?? 10;
-  const done = 10 - left;
-  const pct = Math.max(0, Math.min(100, (done / 10) * 100));
+  const N = info.first_n ?? 5;
+  const confirmed = info.confirmed ?? info.referralCount ?? 0;
 
   return (
     <div className="w-full mb-4 rounded-2xl border border-border1 bg-card overflow-hidden">
       <button
-        onClick={() => { hap('light'); setOpen(o => !o); }}
+        onClick={() => { hap('light'); setOpen((o) => !o); }}
         className="w-full flex items-center gap-2.5 px-3.5 py-2.5 active:scale-[0.99] transition"
       >
         <span className="text-base">👥</span>
         <span className="flex-1 text-left text-[11px] font-btn text-muted2">
-          Позови друга — получай примерки
+          Позови {N} друзей — получи примерку
         </span>
+        <span className="text-[10px] font-btn font-bold text-accent">{Math.min(confirmed, N)}/{N}</span>
         <span
           className="text-accent text-sm transition-transform duration-300"
           style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
@@ -40,25 +31,16 @@ export default function ReferralCompact({ info, onInvite, onOpen }) {
 
       {open && (
         <div className="px-4 pb-4 pt-1 animate-fade-in">
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <div>
-              <div className="text-xl font-btn font-bold text-title">{count}</div>
-              <div className="text-[10px] uppercase text-muted font-btn">Приглашено</div>
-            </div>
-            <div>
-              <div className="text-xl font-btn font-bold text-title">{info.earnedTries || 0}</div>
-              <div className="text-[10px] uppercase text-muted font-btn">Заработано примерок</div>
-            </div>
+          <div className="flex items-center gap-2 mb-2.5">
+            {Array.from({ length: N }).map((_, i) => (
+              <div key={i} className={`flex-1 h-1.5 rounded-full ${i < confirmed ? 'bg-accent' : 'bg-bgSoft border border-border2'}`} />
+            ))}
           </div>
-
-          <div className="text-[11px] text-muted2 font-btn mb-1">
-            💸 С каждой покупки друга тебе возвращается {info.cashbackPercent ?? 20}% примерками
+          <div className="text-[11px] text-muted2 font-btn mb-2 leading-relaxed">{info.progress_text}</div>
+          <div className="text-[10px] text-muted font-btn mb-1">💎 {info.balance_text}</div>
+          <div className="text-[10px] text-muted font-btn mb-1">
+            💸 За каждую примерку, которую купит друг, тебе +{info.bonus_per_try ?? 3} бонуса
           </div>
-          {count < info.firstN && (
-            <div className="text-[10px] text-muted font-btn mb-1">
-              Каждый из первых {info.firstN} друзей — ещё +{info.firstReward} примерка
-            </div>
-          )}
           {info.pendingReferrals > 0 && (
             <div className="text-[10px] text-muted font-btn mb-1">⏳ Ждут первой примерки: {info.pendingReferrals}</div>
           )}
