@@ -103,7 +103,7 @@ export default function ReferralsScreen({ backend, user, info, onBack, onToast, 
         <div className="flex items-end justify-between gap-3">
           <div>
             <div className="sr-small" style={canC ? { color: '#f6d9b0' } : undefined}>Твои бонусы</div>
-            <div className="sr-num" style={{ fontSize: 34, lineHeight: 1.05 }}>💎 {bal}</div>
+            <div className="sr-num" style={{ fontSize: 34, lineHeight: 1.05 }}>🪙 {bal}</div>
             <div className="sr-small mt-0.5">≈ {triesEq} {pluralRu(triesEq, 'примерка', 'примерки', 'примерок')}</div>
           </div>
           <button onClick={convert} disabled={!canC || busy} className="sr-btn sr-btn-gold sr-btn-sm" style={{ width: 'auto', padding: '12px 16px' }}>
@@ -165,7 +165,7 @@ export default function ReferralsScreen({ backend, user, info, onBack, onToast, 
           ['3', `${per} бонусов = 1 примерка. Обменять можно в любой момент`],
         ].map(([n, t]) => (
           <div key={n} className="flex items-start gap-3" style={{ padding: '6px 0' }}>
-            <span className="sr-row-ico" style={{ width: 26, height: 26, fontSize: 12, fontWeight: 800, borderRadius: 9, color: '#F7E2A6', fontFamily: 'Onest, sans-serif' }}>{n}</span>
+            <span className="sr-row-ico" style={{ width: 26, height: 26, fontSize: 12, fontWeight: 800, borderRadius: 9, color: '#F7E2A6', fontFamily: 'Unbounded, sans-serif' }}>{n}</span>
             <span className="sr-text" style={{ paddingTop: 2 }}>{t}</span>
           </div>
         ))}
@@ -277,7 +277,7 @@ const STYLE = {
   10: { fill: '#C8321F', text: '#FFF1C8', label: '10' },
   50: { fill: 'url(#wGold)', text: '#4a2c00', label: '50' },
 };
-const SPIN_MS = 4800;
+const SPIN_MS = 3800;
 const SIZE = 300, CX = 150, CY = 150, R_OUT = 134, R_TXT = 96;
 
 const polar = (r, deg) => { const a = (deg * Math.PI) / 180; return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; };
@@ -373,6 +373,28 @@ export function WheelScreen({ backend, user, onBack, onToast, onUserPatch, onInf
   // θ — угол под указателем (от верха, по часовой). Чтобы под указателем оказался θ, колесо надо повернуть на -θ.
   const turnFor = (theta, extraTurns) => (Math.floor(rotRef.current / 360) + extraTurns) * 360 + ((360 - (theta % 360)) % 360);
 
+  // Колесо начинает крутиться СРАЗУ по нажатию (не ждёт ответа сервера), а потом плавно тормозит на нужном призе
+  const angleNow = () => {
+    const el = rotorRef.current; if (!el) return rotRef.current;
+    const m = getComputedStyle(el).transform;
+    if (!m || m === 'none') return rotRef.current % 360;
+    const v = m.match(/matrix\(([^)]+)\)/); if (!v) return rotRef.current % 360;
+    const [a, b] = v[1].split(',').map(Number);
+    return (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+  };
+  const freeze = () => {
+    const el = rotorRef.current; if (!el) return;
+    const cur = angleNow();
+    el.style.transition = 'none'; el.style.transform = `rotate(${cur}deg)`; rotRef.current = cur;
+    void el.offsetWidth;
+  };
+  const preSpin = () => {
+    const el = rotorRef.current; if (!el) return;
+    el.style.transition = 'transform 30000ms linear';
+    el.style.transform = `rotate(${rotRef.current + 360 * 40}deg)`;
+    setFast(true);
+  };
+
   const animate = (prize, almost) => new Promise((resolve) => {
     const i = IDX[prize];
     setFast(true);
@@ -381,7 +403,7 @@ export function WheelScreen({ backend, user, onBack, onToast, onUserPatch, onInf
       // этап 1: замираем у самой границы сектора 50; этап 2: откатываемся в свой сектор
       const nearEdge = i === 0 ? 60.8 : 119.2;              // «1» граничит с 50 в 60°, «0» — в 120°
       const settle = i === 0 ? 55 : 125;
-      const R1 = turnFor(nearEdge, 6);
+      const R1 = turnFor(nearEdge, 4);
       rotateTo(R1, SPIN_MS, 'cubic-bezier(0.12, 0.62, 0.08, 1)');
       later(() => {
         setFast(false);
@@ -389,7 +411,7 @@ export function WheelScreen({ backend, user, onBack, onToast, onUserPatch, onInf
       }, SPIN_MS);
     } else {
       const theta = i * 60 + 30 + (Math.random() * 30 - 15);
-      rotateTo(turnFor(theta, 6), SPIN_MS, 'cubic-bezier(0.12, 0.62, 0.08, 1)');
+      rotateTo(turnFor(theta, 4), SPIN_MS, 'cubic-bezier(0.12, 0.62, 0.08, 1)');
       later(() => {
         setFast(false);
         const w = wrapRef.current; if (w) { w.classList.remove('wheel-wobble'); void w.offsetWidth; w.classList.add('wheel-wobble'); }
@@ -410,13 +432,15 @@ export function WheelScreen({ backend, user, onBack, onToast, onUserPatch, onInf
     if (busy) return;
     if (soundRef.current) audio();                       // «будим» звук по жесту пользователя
     setBusy(true); setResult(null); hap('medium');
+    preSpin();
     let d;
     try {
       d = testMode !== false && admin
         ? await wheelPost(backend, '/api/admin/wheel/force-spin', { prize: testMode })
         : await wheelPost(backend, '/api/wheel/spin', { pay_with: payWith });
-    } catch { onToast?.('Нет связи. Попробуй ещё раз'); setBusy(false); return; }
-    if (!d.success) { onToast?.(d.error || 'Не получилось'); hapN('error'); setBusy(false); load(); return; }
+    } catch { freeze(); setFast(false); onToast?.('Нет связи. Попробуй ещё раз'); setBusy(false); return; }
+    if (!d.success) { freeze(); setFast(false); onToast?.(d.error || 'Не получилось'); hapN('error'); setBusy(false); load(); return; }
+    freeze();
     await animate(d.prize, d.is_almost);
     if (d.info) setInfo(d.info);
     if (!d.test) {
@@ -432,8 +456,9 @@ export function WheelScreen({ backend, user, onBack, onToast, onUserPatch, onInf
     if (!info) return;
     if (info.free_available) return spin('free');
     if (info.friend_available > 0) return spin('friend');
-    if (!info.spins_left) return onToast?.('На сегодня всё. Завтра — новый бесплатный спин!');
-    onToast?.('Выбери, чем оплатить спин, — кнопки ниже');
+    if (!info.spins_left) return onToast?.('🎡 На сегодня спины закончились. Завтра — новый бесплатный!');
+    if (info.paid_enabled && (info.can_buy_tries || info.can_buy_bonuses)) return onToast?.('🎡 Бесплатный спин уже был. Можно купить ещё один — кнопки ниже');
+    onToast?.(`🎡 Следующий бесплатный спин через ${timer}. Позови друга — получишь спин сразу`);
   };
 
   const exchange = async () => {
@@ -483,12 +508,12 @@ export function WheelScreen({ backend, user, onBack, onToast, onUserPatch, onInf
   const canEx = bonus >= 10;
   const wonTotal = info?.total_won_all_time ?? 0;
   const bulbs = useMemo(() => Array.from({ length: 18 }, (_, i) => { const [x, y] = polar(47.2 * SIZE / 100, i * 20); return { x: x / SIZE * 100, y: y / SIZE * 100, d: (i % 2) * 0.6 }; }), []);
-  const hubLabel = busy ? '…' : info?.free_available ? 'КРУТИТЬ' : info?.friend_available > 0 ? 'ЗА ДРУГА' : 'КРУТИТЬ';
+  const hubLabel = busy ? '…' : info?.free_available ? 'КРУТИТЬ' : info?.friend_available > 0 ? 'ЗА ДРУГА' : 'СКОРО';
   const feed = info?.feed?.length ? info.feed[feedI % info.feed.length] : null;
   const jackpotRays = !!result?.is_jackpot;
 
   return (
-    <main className="px-5 pt-5 pb-28 animate-fade-in sr-font" style={{ minHeight: '100vh' }}>
+    <main className="px-5 pt-5 pb-28 animate-fade-in sr-font wheel-page" style={{ minHeight: '100vh' }}>
       <div className="flex items-center justify-between mb-3">
         <button onClick={onBack} className="sr-back">← Назад</button>
         <button onClick={toggleSound} className="sr-back" aria-label="Звук" style={{ padding: '6px 11px' }}>{sound ? '🔊' : '🔇'}</button>
@@ -535,7 +560,7 @@ export function WheelScreen({ backend, user, onBack, onToast, onUserPatch, onInf
                 return (
                   <g key={`t${i}`} transform={`rotate(${c} ${x} ${y})`}>
                     {p === 50 && <text x={x} y={y - 22} textAnchor="middle" fontSize="20">👑</text>}
-                    <text x={x} y={p === 50 ? y + 12 : y + 10} textAnchor="middle" fontFamily="Onest, system-ui, sans-serif" fontWeight="800" fontSize={p === 50 ? 28 : p >= 10 ? 28 : 30} fill={STYLE[p].text}>{STYLE[p].label}</text>
+                    <text x={x} y={p === 50 ? y + 12 : y + 10} textAnchor="middle" fontFamily="Unbounded, sans-serif" fontWeight="700" fontSize={p >= 10 ? 22 : 26} fill={STYLE[p].text}>{STYLE[p].label}</text>
                   </g>
                 );
               })}
@@ -589,7 +614,7 @@ export function WheelScreen({ backend, user, onBack, onToast, onUserPatch, onInf
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="sr-small" style={{ color: canEx ? '#f6d9b0' : undefined }}>Твои бонусы</div>
-                <div className="sr-num" style={{ fontSize: 28, lineHeight: 1.1 }}>💎 {bonus}</div>
+                <div className="sr-num" style={{ fontSize: 28, lineHeight: 1.1 }}>🪙 {bonus}</div>
               </div>
               <button className="sr-btn sr-btn-gold sr-btn-sm" style={{ width: 'auto' }} disabled={!canEx || busy} onClick={exchange}>10 → 1 примерка</button>
             </div>
