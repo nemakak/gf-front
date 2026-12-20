@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Snow from './components/Snow.jsx';
 import NewYearFortune from './components/NewYearFortune.jsx';
+import ReferralCompact from './components/ReferralCompact.jsx';
+import SubscriptionsXmas from './components/SubscriptionsXmas.jsx';
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
 const PROXY_URL = 'https://gf-images.maxgamingbrawlstars.workers.dev';
@@ -375,13 +377,15 @@ function tgShare(url, text = SHARE_TEXT) {
 }
 
 // ============ IMAGE ============
-function ProductImage({ src, fallback, alt, className = '' }) {
+function ProductImage({ src, fallback, alt, className = '', thumb = false }) {
   const [i, setI] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const list = useMemo(() => {
     const L = [];
     const add = (u) => { if (u && !L.includes(u)) L.push(u); };
     const s = fixDrive(src); const f = fixDrive(fallback);
+    // Для карточек в сетке сначала пробуем лёгкую картинку — грузится в разы быстрее
+    if (thumb && s && /\/images\/(hq|big)\//.test(s)) add(s.replace(/\/images\/(hq|big)\//, '/images/c516x688/'));
     if (s) add(s);
     if (f && f !== s) add(f);
     if (s) add(`${PROXY_URL}/?url=${encodeURIComponent(s)}`);
@@ -394,7 +398,7 @@ function ProductImage({ src, fallback, alt, className = '' }) {
     }
     add('https://placehold.co/400x500/1A1412/D4AF37?text=Style+Room');
     return L;
-  }, [src, fallback]);
+  }, [src, fallback, thumb]);
   const url = list[i] || list[list.length - 1];
 
   return (
@@ -414,6 +418,7 @@ function ProductImage({ src, fallback, alt, className = '' }) {
         onError={() => i < list.length - 1 && setI(i + 1)}
         className={`object-cover bg-card w-full h-full transition-all duration-500 ${loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-105'} ${className}`}
         loading="lazy"
+        decoding="async"
       />
     </div>
   );
@@ -450,7 +455,7 @@ function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon 
     <div className={`group relative bg-card border rounded-2xl overflow-hidden transition-all ${selected ? 'border-accent shadow-soft' : 'border-border1 hover:border-accentSoft'}`}>
       <button onClick={() => { haptic('light'); onToggle ? onToggle(item) : onPick(item); }} className="block w-full text-left active:scale-[0.98] transition">
         <div className="relative aspect-[3/4] overflow-hidden">
-          <ProductImage src={item.image_url} fallback={item.fallback_url} alt={title} className="w-full h-full group-hover:scale-105 transition-transform duration-500" />
+          <ProductImage thumb src={item.image_url} fallback={item.fallback_url} alt={title} className="w-full h-full group-hover:scale-105 transition-transform duration-500" />
 
           <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
 
@@ -3133,7 +3138,7 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
     <main className="px-5 pt-6 pb-24 animate-fade-in">
 
       {/* 👥 РЕФЕРАЛЬНЫЙ БАННЕР */}
-      <ReferralBanner info={referral} onInvite={onInviteCopy} onOpen={onOpenReferrals} />
+      <ReferralCompact info={referral} onInvite={onInviteCopy} onOpen={onOpenReferrals} />
       
       {/* БАННЕР ПОДПИСКИ */}
       {banner && banner.enabled && !hasActiveSub && (
@@ -3597,30 +3602,64 @@ const closeScreen = () => {
   const finishPersonalization = () => {
     setShowPersonalization(false);
     setUser(u => u ? { ...u, personalized: true } : u);
+        loadCatalog(category);
   };
 
-  const loadCatalog = useCallback(async (cat) => {
+    // Запоминаем уже загруженные разделы на время сессии — возврат в раздел мгновенный
+  const catalogCacheRef = useRef(new Map());
+  const catalogReqRef = useRef(0);
+
+  const loadCatalog = useCallback(async (cat, force = true) => {
+    const token = ++catalogReqRef.current;
+    const cache = catalogCacheRef.current;
+    const hit = cache.get(cat);
+
+    // свежий кеш (до 3 минут) — показываем сразу, без запроса
+    if (!force && hit && Date.now() - hit.at < 3 * 60 * 1000) {
+      setCatalog(hit.items); setLoading(false);
+      return;
+    }
+
     setLoading(true);
     try {
       const initData = window.Telegram?.WebApp?.initData || '';
-      let url = `${BACKEND}/api/catalog?category=${encodeURIComponent(cat)}&limit=100&seed=${seed}`;
+      const FIRST = 40; // первая порция — маленькая, чтобы карточки появились быстро
+      let url = `${BACKEND}/api/catalog?category=${encodeURIComponent(cat)}&limit=${FIRST}&seed=${seed}`;
       let headers = {};
       if (cat === 'personal') {
-        url = `${BACKEND}/api/catalog-personal?limit=100`;
+        url = `${BACKEND}/api/catalog-personal?limit=${FIRST}`;
         headers = { 'x-init-data': initData };
       }
       const r = await fetch(url, { headers });
       const d = await r.json();
-      setCatalog(d.items || []);
-    } catch { setCatalog([]); }
-    finally { setLoading(false); }
+      if (token !== catalogReqRef.current) return; // пока грузили, выбрали другой раздел
+      const first = d.items || [];
+      setCatalog(first);
+      setLoading(false);
+      cache.set(cat, { items: first, at: Date.now() });
+
+      // остальное подгружаем тихо в фоне и дописываем в конец списка
+      if (cat !== 'personal' && first.length >= FIRST) {
+        const r2 = await fetch(`${BACKEND}/api/catalog?category=${encodeURIComponent(cat)}&limit=60&offset=${FIRST}&seed=${seed}`);
+        const d2 = await r2.json();
+        if (token !== catalogReqRef.current) return;
+        const more = d2.items || [];
+        if (more.length) {
+          const all = [...first, ...more];
+          setCatalog(all);
+          cache.set(cat, { items: all, at: Date.now() });
+        }
+      }
+    } catch {
+      if (token === catalogReqRef.current) { setCatalog([]); setLoading(false); }
+    }
   }, [seed]);
 
   useEffect(() => {
     if (!user?.tg_id) return;
-    loadCatalog(category);
+    loadCatalog(category, false);
   }, [category, user?.tg_id, loadCatalog]);
-
+  
   const handleProductPick = (item) => {
     if (!hasTries()) setPromoModal(true);
     haptic('light');
@@ -3666,13 +3705,16 @@ const closeScreen = () => {
   if (k === 'subs') openScreen('subs');
 }} />;
 
-  const promoEl = promoModal && <PromoModal backend={BACKEND} onClose={() => setPromoModal(false)} onSuccess={(d) => {
+    const promoEl = promoModal && <PromoModal backend={BACKEND} onClose={() => setPromoModal(false)}
+    onOpenSubs={() => { setPromoModal(false); setPreviousTab(tab); setScreen('subs'); setTab('subs'); }}
+    onInvite={() => { setPromoModal(false); shareRef(); }}
+    onSuccess={(d) => {
         setUser(u => ({ ...u, balance: (u.balance || 0) + d.tries, unlimited_until: d.unlimited ? new Date(Date.now() + 86400000).toISOString() : u.unlimited_until }));
         setPromoModal(false);
         showToast(d.unlimited ? '🎁 Безлимит на 24 часа' : `🎁 +${d.tries} на балансе`);
       }} />;
 
-  if (screen === 'subs') return <><SubscriptionsScreen onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} />{nav}</>;
+  if (screen === 'subs') return <><SubscriptionsXmas onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} onOpenGift={() => setScreen('gift')} onOpenInvite={shareRef} />{nav}</>;
   if (screen === 'buyTries') return <><BuyTriesScreen onBack={() => setScreen(null)} onBuy={buyTries} user={user} />{nav}</>;
   if (screen === 'referrals') return <>
     <ReferralsScreen backend={BACKEND} user={user} info={referral} onBack={() => setScreen(null)} onToast={showToast} />
