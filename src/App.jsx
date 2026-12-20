@@ -560,7 +560,7 @@ function SubscriptionSuccess({ sub, subscription, onClose }) {
               animation: `fall ${2 + Math.random() * 2}s linear ${Math.random() * 0.5}s forwards`,
               opacity: 0,
             }}>
-            {['✨', '💎', '⭐️', '🎉', '🔥'][i % 5]}
+            {['✨', '👑', '⭐️', '🎉', '🔥'][i % 5]}
           </div>
         ))}
       </div>
@@ -609,7 +609,7 @@ function SubscriptionSuccess({ sub, subscription, onClose }) {
             transition: 'all 0.5s ease-out 0.3s',
           }}>
           <div className="flex items-center justify-center gap-3 mb-3">
-            <div className="text-4xl">{sub.emoji || '💎'}</div>
+            <div className="text-4xl">{sub.emoji || '👑'}</div>
             <div className="text-2xl font-btn font-bold" style={{ color: accent }}>
               {sub.name}
             </div>
@@ -918,7 +918,7 @@ function SubscriptionsScreen({ onBack, onBuy, subs = [], user, triesPrice = 10, 
               <div className="flex-1">
                 <div className="text-xl font-btn font-bold text-white">{mySub.name}</div>
                 <div className="text-xs text-white/80 font-btn">
-  💎 Подписка на месяц · до {formatDate(mySub.expires_at)}
+  👑 Подписка на месяц · до {formatDate(mySub.expires_at)}
 </div>
               </div>
             </div>
@@ -1044,7 +1044,7 @@ function SubscriptionsScreen({ onBack, onBuy, subs = [], user, triesPrice = 10, 
                       onClick={() => handleBuy(sub)}
                       className="w-full py-4 rounded-2xl text-xs font-bold uppercase text-bg active:scale-[0.98] transition font-btn mb-2"
                       style={{ background: sub.accent }}>
-                      {isActive   ? `💎 Продлить за ${sub.price}⭐️${sub.duration_days > 0 ? '/мес' : ''}`   : `Оформить за ${sub.price}⭐️${sub.duration_days > 0 ? '/мес' : ''}` }
+                      {isActive   ? `👑 Продлить за ${sub.price}⭐️${sub.duration_days > 0 ? '/мес' : ''}`   : `Оформить за ${sub.price}⭐️${sub.duration_days > 0 ? '/мес' : ''}` }
                     </button>
 
                     <a href={BUY_STARS_URL} target="_blank" rel="noreferrer"
@@ -1570,7 +1570,7 @@ function AdminScreen({ user, onBack, onToast, onCatalogRefreshed }) {
   <button onClick={() => setTab('refresh')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'refresh' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>🔄 Пополнение</button>
   <button onClick={() => setTab('cleanup')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'cleanup' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>🧹 Подчистка</button>
   <button onClick={() => setTab('banner')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'banner' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>📢 Баннер</button>
-  <button onClick={() => setTab('subs')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'subs' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>💎 Тарифы</button>               <button onClick={() => setTab('usersubs')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'usersubs' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>👥 Юзеры</button>
+  <button onClick={() => setTab('subs')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'subs' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>👑 Тарифы</button>               <button onClick={() => setTab('usersubs')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'usersubs' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>👥 Юзеры</button>
 </div>
 
       {tab === 'refresh' && (
@@ -2199,7 +2199,7 @@ function AdminBanner({ onToast }) {
           <option value="secret">🎁 СЕКРЕТНАЯ</option>
           <option value="start">👌 START</option>
           <option value="medium">💥 MEDIUM</option>
-          <option value="pro">💎 PRО</option>
+          <option value="pro">👑 PRО</option>
         </select>
       </label>
 
@@ -2508,7 +2508,7 @@ function ProfileScreen({
         </button>
         <button onClick={() => { haptic('light'); onOpenReferrals(); }} className="sr-tile" style={{ minHeight: 84 }}>
           <span className="sr-small" style={{ fontSize: 11 }}>Бонусы</span>
-          <span className="sr-num" style={{ fontSize: 26, lineHeight: 1 }}>💎 {referral?.bonus_balance ?? 0}</span>
+          <span className="sr-num" style={{ fontSize: 26, lineHeight: 1 }}>🪙 {referral?.bonus_balance ?? 0}</span>
         </button>
         <button onClick={() => { haptic('medium'); onOpenWheel(); }} className="sr-tile sr-tile-hot" style={{ minHeight: 84 }}>
           <span className="sr-small" style={{ fontSize: 11, color: '#f6d9b0' }}>Колесо</span>
@@ -2531,7 +2531,7 @@ function ProfileScreen({
 
       <ProfGroup title="Моё">
         <ProfRow icon="❤️" label="Избранное" onClick={onOpenFavorites} />
-        <ProfRow icon="💎" label="Подписки" onClick={onOpenSubs} />
+        <ProfRow icon="👑" label="Подписки" onClick={onOpenSubs} />
         <ProfRow icon="💡" label="Предложить идею" onClick={() => setIdeaOpen(true)} />
         {user?.is_admin && <ProfRow icon="🛠" label="Админка" onClick={onOpenAdmin} accent />}
       </ProfGroup>
@@ -2729,12 +2729,12 @@ function CatalogTop({
       {/* Заголовок + бонусы */}
       <div className="flex items-end justify-between mb-4">
         <div>
-          <div className="sr-eyebrow mb-1">Коллекция</div>
-          <h1 className="sr-h1" style={{ fontSize: 30 }}>Гардероб</h1>
+          <div className="xmas-eyebrow mb-1 font-btn">Коллекция</div>
+          <h1 className="xmas-title font-btn text-3xl font-bold">Гардероб</h1>
         </div>
         {referral && (
           <button onClick={() => { haptic('light'); onOpenReferrals(); }} className="sr-chip" style={{ padding: '7px 12px' }} aria-label="Мои бонусы">
-            <span>💎</span><span className="sr-num" style={{ fontSize: 14, color: '#F7E2A6' }}>{bonus}</span>
+            <span>🪙</span><span className="sr-num" style={{ fontSize: 14, color: '#F7E2A6' }}>{bonus}</span>
           </button>
         )}
       </div>
@@ -2790,7 +2790,7 @@ function CatalogTop({
       <div className="relative -mx-5 mb-5">
         <div className="flex gap-2 overflow-x-auto no-scrollbar px-5 py-2 -my-2" style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
           {categories.map((c) => (
-            <button key={c.key} onClick={() => { haptic('light'); setCategory(c.key); }} className={`sr-chip ${category === c.key ? 'sr-chip-on' : ''}`}>
+            <button key={c.key} onClick={() => { haptic('light'); setCategory(c.key); }} className={`shrink-0 whitespace-nowrap text-xs px-3.5 py-2 rounded-full border flex items-center gap-1.5 transition-all font-btn ${category === c.key ? 'bg-accent text-bg border-accent font-bold' : 'xmas-chip text-muted2'}`}>
               <span>{c.emoji}</span>{c.label}
             </button>
           ))}
@@ -3111,7 +3111,7 @@ const closeScreen = () => {
 
           // Показываем анимацию
           setSuccessAnimation({
-            sub: subData || { name: subId, emoji: '💎', accent: '#D4AF37' },
+            sub: subData || { name: subId, emoji: '👑', accent: '#D4AF37' },
             subscription: newSub,
             isRenew: !!newSub,
           });
@@ -3429,7 +3429,7 @@ const closeScreen = () => {
             <button onClick={() => { setPreviousTab(tab); setScreen('subs'); setTab('subs'); }}
               className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold active:scale-95 transition font-btn shrink-0 flex items-center gap-1 ${mySub ? 'text-bg' : 'xmas-pill'}`}
               style={mySub ? { background: `linear-gradient(135deg, ${mySub.accent || '#D4AF37'} 0%, ${mySub.accent || '#D4AF37'}CC 100%)`, boxShadow: `0 0 12px ${mySub.accent}80` } : undefined}>
-              💎 {mySub && <span>{mySub.tries_left}</span>}
+              👑 {mySub && <span>{mySub.tries_left}</span>}
             </button>
           </div>
         </header>
