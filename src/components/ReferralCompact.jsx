@@ -30,7 +30,7 @@ export default function ReferralCompact({ info, onInvite, onOpen }) {
       >
         <span className="text-base">👥</span>
         <span className="flex-1 text-left text-[11px] font-btn text-muted2">
-          Позови друга — получи примерку
+          Позови друга — получай примерки
         </span>
         <span
           className="text-accent text-sm transition-transform duration-300"
@@ -51,11 +51,8 @@ export default function ReferralCompact({ info, onInvite, onOpen }) {
             </div>
           </div>
 
-          <div className="h-1.5 rounded-full bg-bg overflow-hidden mb-1.5" style={{ border: '1px solid rgba(212,175,55,0.3)' }}>
-            <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: 'linear-gradient(90deg,#C9A959,#F7E2A6)' }} />
-          </div>
           <div className="text-[11px] text-muted2 font-btn mb-1">
-            До +{info.milestoneReward} примерок: осталось {left} {pluralRu(left, 'человек', 'человека', 'человек')}
+            💸 С каждой покупки друга тебе возвращается {info.cashbackPercent ?? 20}% примерками
           </div>
           {count < info.firstN && (
             <div className="text-[10px] text-muted font-btn mb-1">
