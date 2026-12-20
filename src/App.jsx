@@ -3,8 +3,7 @@ import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import Snow from './components/Snow.jsx';
 const NewYearFortune = lazy(() => import('./components/NewYearFortune.jsx'));
-import ReferralCompact from './components/ReferralCompact.jsx';
-import ReferralsScreen, { ReferralRewardModal } from './components/ReferralsScreen.jsx';
+import ReferralsScreen, { ReferralRewardModal, WheelScreen, getWheelStatus } from './components/ReferralsScreen.jsx';
 const SubscriptionsXmas = lazy(() => import('./components/SubscriptionsXmas.jsx'));
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
@@ -1165,18 +1164,16 @@ function OwnTriesScreen({ tries, unlimited, onBack, onToast, onUsed, onNoTries }
   const fileRef = useRef(null);
 
   const onPickFile = async (e) => {
-  const f = e.target.files?.[0]; if (!f) return;
-  try {
-    // сбрасываем старое фото — анимация «уход»
-    setHumanImg('');
-    onToast('Обрабатываю фото…');
-    const compressed = await compressImage(f, 720, 0.7);
-    // пауза для плавности
-    await new Promise(r => setTimeout(r, 150));
-    setHumanImg(compressed);
-    onToast('Фото загружено ✓');
-  } catch { onToast('Ошибка'); }
-};
+    const f = e.target.files?.[0]; if (!f) return;
+    try {
+      setHumanImg('');
+      onToast('Обрабатываю фото…');
+      const compressed = await compressImage(f, 720, 0.7);
+      await new Promise(r => setTimeout(r, 150));
+      setHumanImg(compressed);
+      onToast('Фото загружено ✓');
+    } catch { onToast('Ошибка'); }
+  };
   const article = (wbLink.match(/catalog\/(\d{5,12})/i) || wbLink.match(/[?&]nm=(\d{5,12})/i) || wbLink.match(/(?<!\d)(\d{6,12})(?!\d)/))?.[1];
   const run = async () => {
     if (!unlimited && tries <= 0) return onNoTries();
@@ -1195,44 +1192,51 @@ function OwnTriesScreen({ tries, unlimited, onBack, onToast, onUsed, onNoTries }
 
   if (loading) return <LoadingAnimation />;
   if (resultImage) return (
-    <main className="px-5 pt-5 animate-fade-in">
-      <div className="text-[10px] uppercase text-muted mb-3 font-btn">Результат</div>
-      <img src={resultImage} alt="result" className="w-full rounded-2xl border border-border1 mb-5" onError={(e) => { e.target.src = 'https://placehold.co/600x800/1A1412/D4AF37?text=Фото'; }} />
-      <div className="grid grid-cols-2 gap-3 mb-3">
-        <button onClick={() => downloadImage(resultImage, 'style-room-own.jpg')} className="w-full bg-accent text-bg py-4 rounded-2xl text-xs font-bold uppercase font-btn">📥 Скачать</button>
-        <button onClick={() => tgShare(resultImage)} className="w-full border border-accentSoft text-accent py-4 rounded-2xl text-xs font-bold uppercase font-btn">📤 Поделиться</button>
+    <main className="px-5 pt-5 pb-28 animate-fade-in sr-font">
+      <div className="sr-eyebrow mb-3">Результат</div>
+      <img src={resultImage} alt="result" className="w-full mb-4" style={{ borderRadius: 22, border: '1px solid rgba(212,175,55,0.35)' }} onError={(e) => { e.target.src = 'https://placehold.co/600x800/1A1412/D4AF37?text=Фото'; }} />
+      <div className="grid grid-cols-2 gap-2.5 mb-2.5">
+        <button onClick={() => downloadImage(resultImage, 'style-room-own.jpg')} className="sr-btn sr-btn-gold">📥 Скачать</button>
+        <button onClick={() => tgShare(resultImage)} className="sr-btn sr-btn-ghost">📤 Поделиться</button>
       </div>
-      <button onClick={() => { setResultImage(null); setHumanImg(''); setWbLink(''); }} className="w-full border border-border2 text-muted2 py-3 rounded-2xl text-sm font-btn mb-2">Ещё раз</button>
-      <button onClick={onBack} className="w-full text-xs text-muted py-3 font-btn">← Назад</button>
+      <button onClick={() => { setResultImage(null); setHumanImg(''); setWbLink(''); }} className="sr-btn sr-btn-ruby mb-2">Ещё раз</button>
+      <button onClick={onBack} className="sr-btn sr-btn-ghost sr-btn-sm">← Назад</button>
     </main>
   );
 
   return (
-    <main className="px-5 pt-6 pb-24 animate-fade-in">
-      <button onClick={onBack} className="text-xs text-muted mb-5 font-btn">← Назад</button>
-      <h1 className="text-2xl font-btn font-bold mb-2">Вещь мечты</h1>
-      <p className="text-xs text-muted mb-5 font-btn">Вставь ссылку или артикул с Wildberries</p>
-      <div className="bg-card border border-border2 rounded-2xl p-4 mb-4">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-btn">Осталось примерок</span>
-          <span className="text-lg font-btn font-bold text-accent">{unlimited ? '∞' : tries}</span>
+    <main className="px-5 pt-5 pb-28 animate-fade-in sr-font">
+      <button onClick={onBack} className="sr-back mb-4">← Назад</button>
+
+      <div className="flex items-end justify-between gap-3 mb-5">
+        <div>
+          <div className="sr-eyebrow mb-1">Примерка по ссылке</div>
+          <h1 className="sr-h1">Вещь мечты</h1>
         </div>
+        <div className="sr-chip" style={{ padding: '7px 12px' }}>✨ <span className="sr-num" style={{ fontSize: 15, color: '#F7E2A6' }}>{unlimited ? '∞' : tries}</span></div>
       </div>
-      <label className="block mb-4">
-        <div className="text-[10px] uppercase text-muted mb-2 font-btn">🔗 Ссылка WB</div>
-        <textarea rows={2} value={wbLink} onChange={(e) => setWbLink(e.target.value)} placeholder="Ссылка (можно вместе с текстом) или артикул" className="w-full bg-card border border-border1 rounded-xl px-4 py-3 text-sm text-title outline-none focus:border-accentSoft resize-none" />
-      {article && <p className="text-xs text-accent mt-1 mb-2">Артикул: {article}</p>}
-      </label>
-      <button onClick={() => fileRef.current?.click()} className="w-full bg-card border border-dashed border-border2 rounded-2xl py-8 text-sm text-muted2 mb-3 flex flex-col items-center gap-2 font-btn">
-        <span className="text-2xl">{humanImg ? '✓' : '📷'}</span>
-        <span>{humanImg ? 'Фото загружено' : 'Загрузить фото'}</span>
-        <span className="text-[10px] text-muted/70 mt-1">Хорошее освещение · полный рост</span>
-      </button>
-      <input ref={fileRef} type="file" accept="image/*" onChange={onPickFile} className="hidden" />
-      {humanImg && <img src={humanImg} alt="" className="w-full max-h-72 object-contain rounded-2xl mb-4 border border-border1 animate-scale-in" />}
-      <button onClick={run} className="btn-shine w-full disabled:opacity-30 text-bg py-4 rounded-2xl text-xs font-bold uppercase mt-4 font-btn">
-        Примерить · 1 примерка
-      </button>
+
+      <div className="sr-panel p-4 mb-3">
+        <div className="sr-h2 mb-2">1 · Ссылка или артикул</div>
+        <textarea rows={2} value={wbLink} onChange={(e) => setWbLink(e.target.value)} placeholder="Вставь ссылку Wildberries или артикул" className="sr-input" style={{ resize: 'none' }} />
+        <div className="sr-small mt-1.5" style={article ? { color: '#F7E2A6' } : undefined}>{article ? `Артикул: ${article}` : 'Можно вместе с текстом — артикул найдём сами'}</div>
+      </div>
+
+      <div className="sr-panel p-4 mb-4">
+        <div className="sr-h2 mb-2">2 · Твоё фото</div>
+        <button onClick={() => fileRef.current?.click()} className="w-full flex items-center gap-3 text-left" style={{ padding: 10, borderRadius: 16, border: '1.5px dashed rgba(212,175,55,0.4)', background: 'rgba(4,22,15,0.5)' }}>
+          {humanImg
+            ? <img src={humanImg} alt="" className="shrink-0" style={{ width: 56, height: 72, objectFit: 'cover', borderRadius: 12, border: '1px solid rgba(212,175,55,0.5)' }} />
+            : <span className="sr-row-ico shrink-0" style={{ width: 56, height: 56, fontSize: 24, borderRadius: 16 }}>📷</span>}
+          <span className="flex-1">
+            <span className="sr-text block" style={{ color: '#FFF8E7', fontWeight: 700 }}>{humanImg ? 'Фото загружено ✓' : 'Загрузить фото'}</span>
+            <span className="sr-small block">{humanImg ? 'Нажми, чтобы заменить' : 'Хороший свет · полный рост · без фильтров'}</span>
+          </span>
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" onChange={onPickFile} className="hidden" />
+      </div>
+
+      <button onClick={run} disabled={!humanImg || !wbLink.trim()} className="sr-btn sr-btn-ruby">Примерить · 1 примерка</button>
     </main>
   );
 }
@@ -2428,7 +2432,28 @@ function AdminCleanup({ onToast, onCatalogRefreshed }) {
 }
 
 // ============ PROFILE ============
-function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory, onOpenOwn, onOpenMulti, onOpenAchievements, onOpenLeaderboard, onOpenFavorites, onOpenGift, onOpenAdmin, onToast, referral, onOpenReferrals }) {
+function ProfRow({ icon, label, hint, onClick, accent }) {
+  return (
+    <button onClick={() => { haptic('light'); onClick(); }} className="sr-row">
+      <span className="sr-row-ico" style={accent ? { background: 'rgba(143,20,38,0.35)', borderColor: 'rgba(247,226,166,0.5)' } : undefined}>{icon}</span>
+      <span className="sr-text flex-1" style={{ color: '#FFF8E7', fontWeight: 600, fontSize: 14 }}>{label}</span>
+      {hint && <span className="sr-small" style={{ color: '#F7E2A6', fontWeight: 700 }}>{hint}</span>}
+      <span style={{ color: '#9c8a4a' }}>›</span>
+    </button>
+  );
+}
+const ProfGroup = ({ title, children }) => (
+  <div className="mb-4">
+    <div className="sr-eyebrow mb-2 px-1">{title}</div>
+    <div className="sr-panel overflow-hidden" style={{ padding: 0 }}>{children}</div>
+  </div>
+);
+
+function ProfileScreen({
+  user, myRank, referral, onToast,
+  onOpenSubs, onOpenBuyTries, onOpenHistory, onOpenOwn, onOpenMulti, onOpenAchievements,
+  onOpenLeaderboard, onOpenFavorites, onOpenAdmin, onOpenReferrals, onOpenWheel,
+}) {
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoCode, setPromoCode] = useState('');
   const [promoLoading, setPromoLoading] = useState(false);
@@ -2436,12 +2461,16 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
   const [ideaText, setIdeaText] = useState('');
   const [ideaLoading, setIdeaLoading] = useState(false);
 
+  const post = (path, body) => fetch(`${BACKEND}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', ...body }),
+  }).then((r) => r.json());
+
   const redeemPromo = async () => {
     if (!promoCode.trim()) return;
     setPromoLoading(true);
     try {
-      const r = await fetch(`${BACKEND}/api/redeem-promo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', code: promoCode.trim() }) });
-      const d = await r.json();
+      const d = await post('/api/redeem-promo', { code: promoCode.trim() });
       if (d.success) { onToast(d.unlimited ? '🎁 Безлимит!' : `🎁 +${d.tries}!`); setPromoOpen(false); setPromoCode(''); setTimeout(() => window.location.reload(), 1500); }
       else onToast(d.error || 'Ошибка');
     } catch { onToast('Ошибка'); } finally { setPromoLoading(false); }
@@ -2450,90 +2479,85 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
     if (!ideaText.trim()) return;
     setIdeaLoading(true);
     try {
-      const r = await fetch(`${BACKEND}/api/idea`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', text: ideaText.trim() }) });
-      const d = await r.json();
-      if (d.success) { onToast('💡 Спасибо!'); setIdeaText(''); setIdeaOpen(false); }
-      else onToast(d.error || 'Ошибка');
+      const d = await post('/api/idea', { text: ideaText.trim() });
+      if (d.success) { onToast('💡 Спасибо!'); setIdeaText(''); setIdeaOpen(false); } else onToast(d.error || 'Ошибка');
     } catch { onToast('Нет связи'); } finally { setIdeaLoading(false); }
   };
 
-      return (
-    <main className="px-5 pt-6 pb-24 animate-fade-in">
-      <h1 className="text-2xl font-btn font-bold mb-6">Профиль</h1>
+  const invited = referral ? (referral.referralCount || 0) + (referral.pendingReferrals || 0) : null;
 
-      {/* Карточка юзера */}
-      <div className="bg-card border border-border1 rounded-3xl p-5 mb-4 flex items-center gap-4">
-                        <div className="relative inline-block shrink-0">
-                  <img src={user?.photo_url || 'https://placehold.co/80x80/1A1412/D4AF37?text=U'} alt="avatar" className="w-14 h-14 rounded-full object-cover border-2 border-[#D4AF37]" />
-                </div>
+  return (
+    <main className="px-5 pt-6 pb-28 animate-fade-in sr-font">
+      {/* Герой */}
+      <div className="sr-panel p-4 mb-3 flex items-center gap-4">
+        <img src={user?.photo_url || 'https://placehold.co/80x80/041A12/D4AF37?text=U'} alt="" className="xmas-avatar w-16 h-16 rounded-full object-cover shrink-0" />
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium font-btn truncate">{user?.first_name || 'Гость'}</div>
-          <div className="text-xs text-muted font-btn truncate">@{user?.username || 'user'}</div>
-          <div className="flex flex-wrap gap-1.5 mt-1.5">
-            {myRank?.rank && (
-              <button onClick={onOpenLeaderboard} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/20 border border-accent/40 active:scale-95 transition font-btn">
-                <span className="text-[10px]">👑</span>
-                <span className="text-[10px] text-accent font-bold">#{myRank.rank} из {myRank.total}</span>
-              </button>
-            )}
-          </div>
+          <div className="sr-h2 truncate" style={{ fontSize: 18 }}>{user?.first_name || 'Гость'}</div>
+          <div className="sr-small truncate">@{user?.username || 'user'}</div>
+          {myRank?.rank && (
+            <button onClick={onOpenLeaderboard} className="sr-chip mt-1.5" style={{ padding: '3px 10px', fontSize: 11.5 }}>👑 #{myRank.rank} из {myRank.total}</button>
+          )}
         </div>
       </div>
 
-      {/* Сетка 2 кнопки: Из каталога и Своих (с замком) */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <button onClick={onOpenBuyTries} className="bg-card border border-border1 rounded-2xl p-4 text-left active:scale-[0.98] transition">
-          <div className="text-2xl mb-1">👗</div>
-          <div className="text-2xl font-btn font-bold">{user?.balance ?? 0}</div>
-          <div className="text-[10px] uppercase text-muted mt-2 font-btn">Из каталога</div>
+      {/* Три счётчика */}
+      <div className="grid grid-cols-3 gap-2.5 mb-5">
+        <button onClick={() => { haptic('light'); onOpenBuyTries(); }} className="sr-tile" style={{ minHeight: 84 }}>
+          <span className="sr-small" style={{ fontSize: 11 }}>Примерки</span>
+          <span className="sr-num" style={{ fontSize: 26, lineHeight: 1 }}>👗 {user?.balance ?? 0}</span>
         </button>
-        <button onClick={onOpenOwn} className="relative bg-card border border-border1 rounded-2xl p-4 text-left active:scale-[0.98] transition overflow-hidden">
-          <div className="text-2xl mb-1">📦</div>
-          <div className="text-sm font-btn font-bold">Вещь мечты</div>
-          <div className="text-[10px] uppercase text-muted mt-2 font-btn">По ссылке</div>
+        <button onClick={() => { haptic('light'); onOpenReferrals(); }} className="sr-tile" style={{ minHeight: 84 }}>
+          <span className="sr-small" style={{ fontSize: 11 }}>Бонусы</span>
+          <span className="sr-num" style={{ fontSize: 26, lineHeight: 1 }}>💎 {referral?.bonus_balance ?? 0}</span>
+        </button>
+        <button onClick={() => { haptic('medium'); onOpenWheel(); }} className="sr-tile sr-tile-hot" style={{ minHeight: 84 }}>
+          <span className="sr-small" style={{ fontSize: 11, color: '#f6d9b0' }}>Колесо</span>
+          <span className="sr-num" style={{ fontSize: 26, lineHeight: 1 }}>🎡</span>
         </button>
       </div>
 
-      {/* Список кнопок */}
-      <div className="space-y-2 mb-4">
-        <button onClick={onOpenHistory} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">🕓 Мои примерки</span><span className="text-muted">→</span></button>
-        <button onClick={onOpenReferrals} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">👥 Мои приглашения</span><span className="text-muted text-xs">{referral ? `${referral.referralCount + (referral.pendingReferrals || 0)} →` : '→'}</span></button>
-        <button onClick={onOpenFavorites} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">❤️ Избранное</span><span className="text-muted">→</span></button>
-        <button onClick={onOpenAchievements} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">🏆 Достижения</span><span className="text-muted">→</span></button>
-        <button onClick={onOpenLeaderboard} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">👑 Лидеры</span><span className="text-muted">→</span></button>
-        <button onClick={onOpenSubs} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">💎 Подписки</span><span className="text-muted">→</span></button>
-        <button onClick={onOpenMulti} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">🎨 Мульти (2–3 вещи)</span><span className="text-[10px] text-accent">скоро</span></button>
-        <button onClick={() => setIdeaOpen(true)} className="w-full bg-card border border-border1 rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn"><span className="text-xs">💡 Предложить идею</span><span className="text-muted">→</span></button>
-        {user?.is_admin && (
-          <button onClick={onOpenAdmin} className="w-full bg-gradient-to-r from-accent/20 to-accent/5 border border-accent rounded-2xl px-4 py-4 flex items-center justify-between active:scale-[0.99] font-btn">
-            <span className="text-xs font-bold text-accent">👑 Админка</span>
-            <span className="text-accent">→</span>
-          </button>
-        )}
-      </div>
+      <ProfGroup title="Примерки">
+        <ProfRow icon="🕓" label="Мои примерки" onClick={onOpenHistory} />
+        <ProfRow icon="✨" label="Вещь мечты" hint="по ссылке" onClick={onOpenOwn} />
+        <ProfRow icon="🎨" label="Мульти (2–3 вещи)" hint="скоро" onClick={onOpenMulti} />
+      </ProfGroup>
+
+      <ProfGroup title="Бонусы и друзья">
+        <ProfRow icon="🎡" label="Колесо бонусов" hint="бесплатно" onClick={onOpenWheel} accent />
+        <ProfRow icon="👥" label="Мои приглашения" hint={invited != null ? String(invited) : undefined} onClick={onOpenReferrals} />
+        <ProfRow icon="🏆" label="Достижения" onClick={onOpenAchievements} />
+        <ProfRow icon="👑" label="Лидеры" onClick={onOpenLeaderboard} />
+      </ProfGroup>
+
+      <ProfGroup title="Моё">
+        <ProfRow icon="❤️" label="Избранное" onClick={onOpenFavorites} />
+        <ProfRow icon="💎" label="Подписки" onClick={onOpenSubs} />
+        <ProfRow icon="💡" label="Предложить идею" onClick={() => setIdeaOpen(true)} />
+        {user?.is_admin && <ProfRow icon="🛠" label="Админка" onClick={onOpenAdmin} accent />}
+      </ProfGroup>
 
       {/* Промокод */}
       {!promoOpen ? (
-        <button onClick={() => setPromoOpen(true)} className="w-full bg-bgSoft border border-accentSoft text-accent rounded-2xl px-4 py-4 font-btn text-xs">🎁 Ввести промокод</button>
+        <button onClick={() => setPromoOpen(true)} className="sr-btn sr-btn-ghost">🎁 Ввести промокод</button>
       ) : (
-        <div className="bg-card border border-accentSoft rounded-2xl p-4 animate-scale-in">
+        <div className="sr-panel p-4 animate-scale-in">
           <div className="flex gap-2">
-            <input value={promoCode} onChange={(e) => setPromoCode(e.target.value.toUpperCase())} placeholder="ВВЕДИ КОД" disabled={promoLoading} className="flex-1 bg-bg border border-border1 rounded-xl px-3 py-3 text-sm uppercase outline-none font-btn" />
-            <button onClick={redeemPromo} disabled={promoLoading || !promoCode.trim()} className="px-4 py-3 rounded-xl bg-accent text-bg text-xs font-bold disabled:opacity-40 font-btn">{promoLoading ? '…' : 'OK'}</button>
+            <input value={promoCode} onChange={(e) => setPromoCode(e.target.value.toUpperCase())} placeholder="ВВЕДИ КОД" disabled={promoLoading} className="sr-input" style={{ textTransform: 'uppercase' }} />
+            <button onClick={redeemPromo} disabled={promoLoading || !promoCode.trim()} className="sr-btn sr-btn-gold sr-btn-sm" style={{ width: 'auto' }}>{promoLoading ? '…' : 'OK'}</button>
           </div>
-          <button onClick={() => { setPromoOpen(false); setPromoCode(''); }} className="text-[10px] text-muted mt-3 font-btn">Отмена</button>
+          <button onClick={() => { setPromoOpen(false); setPromoCode(''); }} className="sr-small mt-3">Отмена</button>
         </div>
       )}
 
-      {/* Модалка идеи */}
+      {/* Идея */}
       {ideaOpen && (
-        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-5 animate-fade-in" onClick={() => setIdeaOpen(false)}>
-          <div className="bg-card border border-border2 rounded-3xl p-6 max-w-sm w-full animate-scale-in" onClick={(e) => e.stopPropagation()}>
-            <div className="text-[10px] uppercase text-accent mb-2 font-btn">💡 Идея</div>
-            <h3 className="text-lg font-btn font-bold mb-3">Что хочешь предложить?</h3>
-            <textarea value={ideaText} onChange={(e) => setIdeaText(e.target.value)} placeholder="Опиши идею…" rows={5} maxLength={2000} className="w-full bg-bg border border-border1 rounded-2xl px-4 py-3 text-sm outline-none resize-none mb-3 font-btn" />
-            <button onClick={sendIdea} disabled={ideaLoading || !ideaText.trim()} className="w-full bg-accent text-bg py-3.5 rounded-2xl text-xs font-bold uppercase disabled:opacity-40 mb-2 font-btn">{ideaLoading ? '…' : 'Отправить'}</button>
-            <button onClick={() => setIdeaOpen(false)} className="w-full text-xs text-muted py-2 font-btn">Отмена</button>
+        <div className="sr-overlay" onClick={() => setIdeaOpen(false)}>
+          <div className="sr-modal" style={{ textAlign: 'left' }} onClick={(e) => e.stopPropagation()}>
+            <div className="sr-eyebrow mb-2">💡 Идея</div>
+            <div className="sr-h2 mb-3" style={{ fontSize: 18 }}>Что хочешь предложить?</div>
+            <textarea value={ideaText} onChange={(e) => setIdeaText(e.target.value)} placeholder="Опиши идею…" rows={5} maxLength={2000} className="sr-input mb-3" style={{ resize: 'none' }} />
+            <button onClick={sendIdea} disabled={ideaLoading || !ideaText.trim()} className="sr-btn sr-btn-gold mb-2">{ideaLoading ? '…' : 'Отправить'}</button>
+            <button onClick={() => setIdeaOpen(false)} className="sr-btn sr-btn-ghost sr-btn-sm">Отмена</button>
           </div>
         </div>
       )}
@@ -2688,70 +2712,143 @@ function StyleTestScreen({ onBack, onPick }) {
 }
 
 // ============ КАТАЛОГ ============
-function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenMulti, onOpenSearch, onOpenSubs, banner, shareRef, hasActiveSub, mySubLoaded, onOpenFortune, onOpenOwn, referral, onInviteCopy, onOpenReferrals }) {
+function CatalogTop({
+  backend, categories, category, setCategory, referral, banner, hasActiveSub,
+  onOpenWheel, onOpenOwn, onOpenReferrals, onOpenSubs,
+}) {
+  const [wheel, setWheel] = useState(null);
+  useEffect(() => { let off = false; getWheelStatus(backend).then((d) => { if (!off) setWheel(d); }); return () => { off = true; }; }, [backend]);
 
-   return (
-    <main className="px-5 pt-6 pb-24 animate-fade-in">
+  const N = referral?.first_n ?? 5;
+  const confirmed = referral?.confirmed ?? referral?.referralCount ?? 0;
+  const bonus = referral?.bonus_balance ?? 0;
+  const freeSpin = !!wheel?.free_available;
 
-      {/* 👥 РЕФЕРАЛЬНЫЙ БАННЕР */}
-      <ReferralCompact info={referral} onInvite={onInviteCopy} onOpen={onOpenReferrals} />
-      
-      {/* БАННЕР ПОДПИСКИ */}
+  return (
+    <div className="sr-font">
+      {/* Заголовок + бонусы */}
+      <div className="flex items-end justify-between mb-4">
+        <div>
+          <div className="sr-eyebrow mb-1">Коллекция</div>
+          <h1 className="sr-h1" style={{ fontSize: 30 }}>Гардероб</h1>
+        </div>
+        {referral && (
+          <button onClick={() => { haptic('light'); onOpenReferrals(); }} className="sr-chip" style={{ padding: '7px 12px' }} aria-label="Мои бонусы">
+            <span>💎</span><span className="sr-num" style={{ fontSize: 14, color: '#F7E2A6' }}>{bonus}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Три плитки быстрых действий */}
+      <div className="grid grid-cols-3 gap-2.5 mb-4">
+        <button onClick={() => { haptic('medium'); onOpenWheel(); }} className="sr-tile sr-tile-hot">
+          {freeSpin && <span className="sr-tile-badge">Бесплатно</span>}
+          <span style={{ fontSize: 24, lineHeight: 1 }}>🎡</span>
+          <span>
+            <span className="sr-h2 block" style={{ fontSize: 14, color: '#FFF4CF' }}>Колесо</span>
+            <span className="sr-small block" style={{ color: '#f6d9b0', fontSize: 11 }}>{freeSpin ? 'Спин готов!' : 'До 50 бонусов'}</span>
+          </span>
+        </button>
+
+        <button onClick={() => { haptic('medium'); onOpenOwn(); }} className="sr-tile">
+          <span style={{ fontSize: 24, lineHeight: 1 }}>✨</span>
+          <span>
+            <span className="sr-h2 block" style={{ fontSize: 14 }}>Вещь мечты</span>
+            <span className="sr-small block" style={{ fontSize: 11 }}>Ссылка с WB</span>
+          </span>
+        </button>
+
+        <button onClick={() => { haptic('medium'); onOpenReferrals(); }} className="sr-tile">
+          <span style={{ fontSize: 24, lineHeight: 1 }}>👥</span>
+          <span className="w-full">
+            <span className="sr-h2 block" style={{ fontSize: 14 }}>Друзья</span>
+            <span className="sr-small block mb-1" style={{ fontSize: 11 }}>{Math.min(confirmed, N)}/{N} засчитано</span>
+            <span className="sr-bar block"><i style={{ width: `${Math.min(100, (confirmed / N) * 100)}%` }} /></span>
+          </span>
+        </button>
+      </div>
+
+      {/* Баннер подписки (настраивается в админке) */}
       {banner && banner.enabled && !hasActiveSub && (
         <button
           onClick={() => { haptic('medium'); onOpenSubs(); }}
-          className="w-full mb-5 rounded-2xl overflow-hidden relative animate-slide-up active:scale-[0.99] transition-transform"
-          style={{
-            background: `linear-gradient(135deg, ${banner.bg_from || '#E91E63'} 0%, ${banner.bg_to || '#880E4F'} 100%)`,
-            boxShadow: `0 8px 30px ${(banner.bg_from || '#E91E63')}40`,
-          }}
+          className="w-full mb-4 rounded-2xl overflow-hidden relative animate-slide-up active:scale-[0.99] transition-transform"
+          style={{ background: `linear-gradient(135deg, ${banner.bg_from || '#E91E63'} 0%, ${banner.bg_to || '#880E4F'} 100%)`, boxShadow: `0 8px 26px ${(banner.bg_from || '#E91E63')}40`, border: '1px solid rgba(247,226,166,0.35)' }}
         >
-          <div className="flex items-center gap-3 px-4 py-3.5">
-            <div className="text-3xl animate-pulse">{banner.emoji || '🎁'}</div>
+          <div className="flex items-center gap-3 px-4 py-3">
+            <div style={{ fontSize: 28 }} className="animate-pulse">{banner.emoji || '🎁'}</div>
             <div className="flex-1 text-left">
-              <div className="text-[10px] uppercase tracking-wider2 text-white/70 font-btn mb-0.5">
-                {banner.title}
-              </div>
-              <div className="text-sm font-btn font-bold text-white">
-                {banner.subtitle}
-              </div>
+              <div className="sr-eyebrow" style={{ color: 'rgba(255,255,255,0.75)', textShadow: 'none', fontSize: 10 }}>{banner.title}</div>
+              <div className="sr-h2" style={{ color: '#fff' }}>{banner.subtitle}</div>
             </div>
-            <div className="text-white text-2xl">→</div>
+            <div style={{ color: '#fff', fontSize: 22 }}>→</div>
           </div>
         </button>
       )}
 
-            <div className="flex items-end justify-between mb-4">
-        <div>
-                    <div className="xmas-eyebrow mb-1 font-btn">Коллекция</div>
-<h1 className="xmas-title font-btn text-3xl font-bold">Гардероб</h1>
+      {/* Категории */}
+      <div className="relative -mx-5 mb-5">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar px-5 py-2 -my-2" style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
+          {categories.map((c) => (
+            <button key={c.key} onClick={() => { haptic('light'); setCategory(c.key); }} className={`sr-chip ${category === c.key ? 'sr-chip-on' : ''}`}>
+              <span>{c.emoji}</span>{c.label}
+            </button>
+          ))}
         </div>
       </div>
+    </div>
+  );
+}
 
-      <button onClick={() => { haptic('medium'); onOpenOwn(); }} className="w-full mb-5 bg-card border border-accentSoft rounded-2xl px-4 py-4 flex items-center gap-3 text-left active:scale-[0.99] transition">
-        <span className="text-2xl">✨</span>
-        <span><span className="block text-sm font-btn font-bold text-accent">Вещь мечты</span><span className="block text-xs text-muted">Примерка по ссылке с Wildberries</span></span>
+// Всплывающее напоминание: «Бесплатный спин ждёт!». Показывается один раз за сессию на главной.
+// 
+let shownThisSession = false;
+
+function WheelNudge({ backend, user, visible, onOpen }) {
+  const [show, setShow] = useState(false);
+  const [maxPrize] = useState(50);
+
+  useEffect(() => {
+    if (!user?.tg_id || shownThisSession) return;
+    let cancelled = false, hideT;
+    const t = setTimeout(async () => {
+      const st = await getWheelStatus(backend);
+      if (cancelled || !st?.free_available) return;
+      shownThisSession = true;
+      setShow(true);
+      try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch {}
+      hideT = setTimeout(() => setShow(false), 10000);
+    }, 2500);
+    return () => { cancelled = true; clearTimeout(t); clearTimeout(hideT); };
+  }, [backend, user?.tg_id]);
+
+  if (!show || !visible) return null;
+  return (
+    <div className="sr-nudge" role="status">
+      <div className="sr-nudge-ico">🎡</div>
+      <div className="flex-1 min-w-0">
+        <div className="sr-h2" style={{ fontSize: 15 }}>Бесплатный спин ждёт!</div>
+        <div className="sr-small" style={{ color: '#f1d9a8' }}>Крути колесо — до {maxPrize} бонусов</div>
+      </div>
+      <button
+        onClick={() => { setShow(false); try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('medium'); } catch {} onOpen(); }}
+        className="sr-btn sr-btn-gold sr-btn-sm" style={{ width: 'auto', padding: '10px 16px' }}>
+        Крутить
       </button>
+      <button onClick={() => setShow(false)} aria-label="Закрыть" className="sr-small" style={{ padding: '4px 6px', fontSize: 16, color: '#f1d9a8' }}>✕</button>
+    </div>
+  );
+}
 
-      <div className="relative -mx-5 mb-6">
-        <div
-          className="flex gap-2 overflow-x-auto no-scrollbar px-5 py-2 -my-2"
-          style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          {CATEGORIES.map(c => {
-            const active = category === c.key;
-            return (
-              <button
-                key={c.key}
-                onClick={() => { haptic('light'); setCategory(c.key); }}
-                className={`shrink-0 whitespace-nowrap text-xs px-3.5 py-2 rounded-full border flex items-center gap-1.5 transition-all font-btn ${active ? 'bg-accent text-bg border-accent font-bold' : 'xmas-chip text-muted2'}`}
-              >
-                <span>{c.emoji}</span>{c.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenSubs, banner, shareRef, hasActiveSub, onOpenOwn, referral, onOpenReferrals, onOpenWheel }) {
+  return (
+    <main className="px-5 pt-5 pb-24 animate-fade-in">
+      <CatalogTop
+        backend={BACKEND} categories={CATEGORIES} category={category} setCategory={setCategory}
+        referral={referral} banner={banner} hasActiveSub={hasActiveSub}
+        onOpenWheel={onOpenWheel} onOpenOwn={onOpenOwn} onOpenReferrals={onOpenReferrals} onOpenSubs={onOpenSubs}
+      />
+
       {loading ? (
         <div className="grid grid-cols-2 gap-3">{Array.from({length: 6}).map((_,i)=><div key={i} className="aspect-[3/4] shimmer rounded-2xl" />)}</div>
       ) : catalog.length === 0 ? (
@@ -2762,9 +2859,7 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
           {catalog.map(item => <ProductCard key={item.id} item={item} onPick={onPick} liked={likedIds.has(item.id)} onLike={onLike} />)}
         </div>
       )}
-      <button onClick={shareRef} className="w-full mt-8 bg-bgSoft border border-border2 text-accent py-4 rounded-2xl text-xs font-medium uppercase tracking-wider2 flex items-center justify-center gap-2 active:scale-[0.98] transition font-btn">
-        <span>👥</span> Поделиться с подругой
-      </button>
+      <button onClick={shareRef} className="sr-btn sr-btn-ghost mt-8">👥 Поделиться с подругой</button>
     </main>
   );
 }
@@ -3267,6 +3362,7 @@ const closeScreen = () => {
     const promoEl = promoModal && <PromoModal backend={BACKEND} onClose={() => setPromoModal(false)}
     onOpenSubs={() => { setPromoModal(false); setPreviousTab(tab); setScreen('subs'); setTab('subs'); }}
     onInvite={() => { setPromoModal(false); shareRef(); }}
+    onOpenWheel={() => { setPromoModal(false); setScreen('wheel'); }}
     onSuccess={(d) => {
         setUser(u => ({ ...u, balance: (u.balance || 0) + d.tries, unlimited_until: d.unlimited ? new Date(Date.now() + 86400000).toISOString() : u.unlimited_until }));
         setPromoModal(false);
@@ -3274,9 +3370,14 @@ const closeScreen = () => {
       }} />;
   if (screen === 'subs') return <><Suspense fallback={null}><SubscriptionsXmas onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} onOpenGift={() => setScreen('gift')} onOpenInvite={shareRef} /></Suspense>{nav}</>;
   if (screen === 'buyTries') return <><BuyTriesScreen onBack={() => setScreen(null)} onBuy={buyTries} user={user} />{nav}</>;
+  if (screen === 'wheel') return <>
+    <WheelScreen backend={BACKEND} user={user} onBack={() => setScreen(null)} onToast={showToast} onUserPatch={(p) => setUser(u => ({ ...u, ...p }))} onInfo={applyReferral} />
+    {toast && <div className="sr-toast">{toast}</div>}
+    {nav}
+  </>;
   if (screen === 'referrals') return <>
-    <ReferralsScreen backend={BACKEND} user={user} info={referral} onBack={() => setScreen(null)} onToast={showToast} onInfo={applyReferral} helpers={{ haptic, copyText, shareLink, makeRefLink }} />
-    {toast && <div className="fixed top-4 inset-x-4 z-50 bg-card border border-accentSoft rounded-xl px-4 py-3 text-xs text-center text-title">{toast}</div>}
+    <ReferralsScreen backend={BACKEND} user={user} info={referral} onBack={() => setScreen(null)} onToast={showToast} onInfo={applyReferral} onOpenWheel={() => setScreen('wheel')} helpers={{ haptic, copyText, shareLink, makeRefLink }} />
+    {toast && <div className="sr-toast">{toast}</div>}
     {refReward && <ReferralRewardModal reward={refReward} onClose={() => setRefReward(null)} />}
     {nav}
   </>;
@@ -3290,7 +3391,7 @@ const closeScreen = () => {
         else setUser(u => ({ ...u, balance: Math.max(0, (u.balance || 0) - 1) }));
       }} />
     {promoEl}
-    {toast && <div className="fixed top-4 inset-x-4 z-50 bg-card border border-accentSoft rounded-xl px-4 py-3 text-xs text-center text-title">{toast}</div>}
+    {toast && <div className="sr-toast">{toast}</div>}
     {nav}
   </>;
   if (screen === 'multi') return <><ComingSoonScreen onBack={() => setScreen(null)} title="Мульти-примерка в разработке" description="Скоро ты сможешь примерять сразу 2–3 вещи: топ + низ, платье + аксессуар и другие комбинации. Мы уже работаем над этим ✨" />{nav}</>;
@@ -3334,7 +3435,7 @@ const closeScreen = () => {
         </header>
       )}
       
-      {toast && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-card border border-border2 text-xs px-4 py-2.5 rounded-full shadow-soft animate-slide-up font-btn">{toast}</div>}
+      {toast && <div className="sr-toast">{toast}</div>}
       {refReward && <ReferralRewardModal reward={refReward} onClose={() => setRefReward(null)} />}
       {welcomeBonus && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-accent text-bg text-xs px-4 py-2.5 rounded-full font-bold shadow-soft animate-slide-up font-btn">{welcomeBonus}</div>}
 
@@ -3361,7 +3462,7 @@ const closeScreen = () => {
             onOpenOwn={() => setScreen('own')}
             onOpenSubs={() => { setPreviousTab('catalog'); setScreen('subs'); setTab('subs'); }}
             banner={banner} shareRef={shareRef} hasActiveSub={!!mySub} mySubLoaded={mySubLoaded} 
-            referral={referral} onInviteCopy={inviteCopy} onOpenReferrals={() => setScreen('referrals')}
+            referral={referral} onInviteCopy={inviteCopy} onOpenReferrals={() => setScreen('referrals')} onOpenWheel={() => setScreen('wheel')}
           />
           
         </>
@@ -3370,7 +3471,7 @@ const closeScreen = () => {
       {tab === 'search' && <SearchScreen onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike} />}
 
       {tab === 'profile' && (
-        <ProfileScreen user={user} myRank={myRank}
+        <ProfileScreen onOpenWheel={() => setScreen('wheel')} user={user} myRank={myRank}
           onOpenSubs={() => { setPreviousTab('profile'); setScreen('subs'); setTab('subs'); }} onOpenBuyTries={() => setScreen('buyTries')}
           onOpenHistory={() => setScreen('history')} onOpenOwn={() => setScreen('own')}
           onOpenMulti={() => setScreen('multi')} onOpenAchievements={() => setScreen('achievements')}
@@ -3440,6 +3541,7 @@ const closeScreen = () => {
 
                  {/* ПЕЧЕНЬКА С СУДЬБОЙ */}
       <Suspense fallback={null}><NewYearFortune visible={tab === 'catalog' && !screen} /></Suspense>
+      <WheelNudge backend={BACKEND} user={user} visible={tab === 'catalog' && !screen} onOpen={() => setScreen('wheel')} />
       
     </div>
   );
