@@ -33,7 +33,7 @@ export default function PromoModal({ backend, onClose, onSuccess, onOpenSubs, on
         <p className="sr-text mt-1.5 mb-5">Выбери, как получить новые</p>
 
         <div className="flex flex-col gap-2.5">
-          {onOpenSubs && <button onClick={() => { hap('medium'); onOpenSubs(); }} className="sr-btn sr-btn-ruby">💎 Оформить подписку</button>}
+          {onOpenSubs && <button onClick={() => { hap('medium'); onOpenSubs(); }} className="sr-btn sr-btn-ruby">👑 Оформить подписку</button>}
           {onOpenWheel && <button onClick={() => { hap('medium'); onOpenWheel(); }} className="sr-btn sr-btn-gold">🎡 Крутить колесо бонусов</button>}
           {onInvite && <button onClick={() => { hap('medium'); onInvite(); }} className="sr-btn sr-btn-ghost">👥 Позвать друга</button>}
 
