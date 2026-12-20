@@ -47,7 +47,7 @@ export default function PromoModal({ backend, onClose, onSuccess, onOpenSubs, on
             onClick={() => { hap('medium'); onInvite(); }}
             className="w-full py-3.5 rounded-2xl border border-accentSoft text-accent text-xs font-bold font-btn mb-2.5 active:scale-[0.98] transition"
           >
-            👥 Позвать друга · +1 примерка
+            👥 Позвать друга и получать примерки
           </button>
         )}
 
