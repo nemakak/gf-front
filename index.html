@@ -13,44 +13,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <!-- Все шрифты одним запросом (раньше было три) -->
-    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700&family=Unbounded:wght@500;700&family=Playfair+Display:ital,wght@1,600&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+    <!-- Шрифты одним запросом и БЕЗ блокировки первой отрисовки (подгружаются фоном, пока показывается системный шрифт) -->
+    <link rel="stylesheet" media="print" onload="this.media='all'"
+          href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700&family=Unbounded:wght@500;700&family=Playfair+Display:ital,wght@1,600&family=Montserrat:wght@800;900&display=swap">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700&family=Unbounded:wght@500;700&family=Playfair+Display:ital,wght@1,600&family=Montserrat:wght@800;900&display=swap"></noscript>
 
     <!-- Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-    <!-- Tailwind CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-  bg:         '#041A12',
-  bgSoft:     '#072A1D',
-  card:       '#07241A',
-  cardHover:  '#0B3324',
-  border1:    '#24402F',
-  border2:    '#5C4F1E',
-  borderGlow: '#D4AF37',
-  accent:     '#D4AF37',
-  accentSoft: '#C9A959',
-  title:      '#F7F3E8',
-  muted:      '#A9A27A',
-  muted2:     '#C9A959',
-  ruby:       '#8F1426',
-  gold:       '#D4AF37',
-  goldLight:  '#F7E2A6'
-},
-            fontFamily: {
-              sans:    ['Inter', 'system-ui', 'sans-serif'],
-              product: ['Onest', 'system-ui', 'sans-serif'],
-              btn:     ['Unbounded', 'Inter', 'system-ui', 'sans-serif'],
-            }
-          }
-        }
-      }
-    </script>
+    <!-- Tailwind теперь собирается Vite (tailwind.config.js + postcss.config.js), CDN-скрипт (~350 КБ + компиляция на телефоне) убран -->
   </head>
   <body class="bg-bg">
     <div id="root"></div>
