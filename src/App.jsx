@@ -1,10 +1,11 @@
 import PromoModal from './components/PromoModal.jsx';
 import { createPortal } from 'react-dom';
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import Snow from './components/Snow.jsx';
-import NewYearFortune from './components/NewYearFortune.jsx';
+const NewYearFortune = lazy(() => import('./components/NewYearFortune.jsx'));
 import ReferralCompact from './components/ReferralCompact.jsx';
-import SubscriptionsXmas from './components/SubscriptionsXmas.jsx';
+import ReferralsScreen, { ReferralRewardModal } from './components/ReferralsScreen.jsx';
+const SubscriptionsXmas = lazy(() => import('./components/SubscriptionsXmas.jsx'));
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
 const PROXY_URL = 'https://gf-images.maxgamingbrawlstars.workers.dev';
@@ -51,150 +52,6 @@ function pluralRu(n, one, few, many) {
 }
 const triesWord = (n) => pluralRu(n, 'примерка', 'примерки', 'примерок');
 const peopleWord = (n) => pluralRu(n, 'человек', 'человека', 'человек');
-
-// Баннер на главном экране (сразу под шапкой): счётчики, прогресс, кнопка «Пригласить друга»
-function ReferralBanner({ info, onInvite, onOpen }) {
-  if (!info) return null; // гость или данные ещё не загрузились
-  const count = info.referralCount || 0;
-
-  return (
-    <div className="w-full mb-5 rounded-2xl border border-accentSoft bg-card p-4 animate-slide-up">
-      <div className="flex items-center justify-between mb-3">
-        <div className="xmas-eyebrow font-btn">Приглашай друзей</div>
-        <button onClick={() => { haptic('light'); onOpen(); }} className="text-[10px] text-accent font-btn active:scale-95 transition">Мои приглашения →</button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 mb-3">
-        <div>
-          <div className="text-2xl font-btn font-bold text-title">{count}</div>
-          <div className="text-[10px] uppercase text-muted font-btn">Приглашено</div>
-        </div>
-        <div>
-          <div className="text-2xl font-btn font-bold text-title">{info.earnedTries || 0}</div>
-          <div className="text-[10px] uppercase text-muted font-btn">Заработано примерок</div>
-        </div>
-      </div>
-
-      <div className="text-[11px] text-muted2 font-btn mb-1">💸 С каждой покупки друга тебе возвращается {info.cashbackPercent ?? 20}% примерками</div>
-      {count < info.firstN && (
-        <div className="text-[10px] text-muted font-btn mb-1">Первые {info.firstN} друзей — ещё +{info.firstReward} примерка за каждого</div>
-      )}
-      <div className="text-[10px] text-muted font-btn mb-1">🎁 Другу — +{info.friendBuyBonus ?? 2} примерки к первой покупке</div>
-      {info.pendingReferrals > 0 && (
-        <div className="text-[10px] text-muted font-btn mb-1">⏳ Ждут первой примерки: {info.pendingReferrals}</div>
-      )}
-
-      <button onClick={() => { haptic('medium'); onInvite(); }} className="xmas-cta w-full mt-3 py-3.5 rounded-2xl text-xs font-bold uppercase active:scale-[0.98] transition font-btn">
-        👥 Пригласить друга
-      </button>
-    </div>
-  );
-}
-
-// Модалка при достижении рубежа (10, 20, 30…). Стиль как у PromoModal.jsx
-function ReferralRewardModal({ reward, onClose }) {
-  if (!reward) return null;
-  return (
-    <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center px-6" onClick={onClose}>
-      <div className="w-full max-w-sm bg-card border border-accentSoft rounded-3xl p-6 text-center animate-scale-in" onClick={(e) => e.stopPropagation()}>
-        <div className="text-5xl mb-2">🎉</div>
-        <h2 className="text-lg font-btn font-bold text-title mb-2">Ты пригласил {reward.count} друзей!</h2>
-        <p className="text-sm text-muted2 mb-1 font-btn">+{reward.amount} {triesWord(reward.amount)} зачислено</p>
-        <p className="text-xs text-muted mb-5">Следующая награда — на {reward.next} приглашённых</p>
-        <button onClick={onClose} className="xmas-cta w-full py-4 rounded-2xl text-xs font-bold font-btn">Круто!</button>
-      </div>
-    </div>
-  );
-}
-
-const fmtDate = (d) => { try { return new Date(d).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }); } catch { return ''; } };
-
-// Раздел профиля «Мои приглашения»
-function ReferralsScreen({ backend, user, info, onBack, onToast }) {
-  const [items, setItems] = useState(null); // null = грузим
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    fetch(`${backend}/api/referral/list`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-    }).then(r => r.json()).then(d => { if (alive) { if (d.success) setItems(d.items || []); else { setItems([]); setError(true); } } })
-      .catch(() => { if (alive) { setItems([]); setError(true); } });
-    return () => { alive = false; };
-  }, [backend]);
-
-  const link = info?.link || makeRefLink(user?.tg_id);
-  const copy = async () => {
-    haptic('medium');
-    const ok = await copyText(link);
-    try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred(ok ? 'success' : 'error'); } catch {}
-    onToast(ok ? '🔗 Ссылка скопирована' : 'Не удалось скопировать');
-  };
-
-  const count = info?.referralCount || 0;
-  const total = count + (info?.pendingReferrals || 0);
-
-  return (
-    <main className="px-5 pt-5 pb-24 animate-fade-in">
-      <button onClick={onBack} className="text-xs text-muted mb-5 font-btn">← Назад</button>
-      <h1 className="text-2xl font-btn font-bold mb-5">Мои приглашения</h1>
-
-      <div className="bg-card border border-accentSoft rounded-2xl p-4 mb-4">
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <div>
-            <div className="text-2xl font-btn font-bold">{total}</div>
-            <div className="text-[10px] uppercase text-muted font-btn">Всего приглашено</div>
-          </div>
-          <div>
-            <div className="text-2xl font-btn font-bold">{info?.earnedTries || 0}</div>
-            <div className="text-[10px] uppercase text-muted font-btn">Заработано примерок</div>
-          </div>
-        </div>
-        <div className="text-[11px] text-muted2 font-btn leading-relaxed">
-          💸 С каждой покупки друга тебе возвращается {info?.cashbackPercent ?? 20}% примерками{info?.friendsBought > 0 ? ` · друзей купили: ${info.friendsBought}` : ''}
-        </div>
-        <div className="text-[10px] text-muted font-btn mt-2 leading-relaxed">
-          Друг засчитывается после своей первой примерки (хватит и бесплатной). Первые {info?.firstN ?? 3} друга — по +{info?.firstReward ?? 1} примерке, дальше ты получаешь {info?.cashbackPercent ?? 20}% с их покупок. Твоему другу — +{info?.friendBuyBonus ?? 2} примерки в подарок к первой покупке.
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 mb-5">
-        <button onClick={copy} className="xmas-cta py-3.5 rounded-2xl text-xs font-bold active:scale-[0.98] transition font-btn">🔗 Скопировать</button>
-        <button onClick={() => { haptic('medium'); shareLink(link); }} className="bg-bgSoft border border-border2 text-accent py-3.5 rounded-2xl text-xs font-bold active:scale-[0.98] transition font-btn">📤 Отправить</button>
-      </div>
-
-      {items === null ? (
-        <div className="space-y-2">{[0, 1, 2].map(i => <div key={i} className="h-16 shimmer rounded-2xl" />)}</div>
-      ) : items.length === 0 ? (
-        <div className="text-center py-10">
-          <div className="text-4xl mb-3">👯‍♀️</div>
-          <div className="text-sm font-btn font-bold mb-1">{error ? 'Не получилось загрузить' : 'Пока никого'}</div>
-          <div className="text-xs text-muted font-btn">{error ? 'Проверь связь и зайди ещё раз' : 'Пригласи друга и получи +1 примерку'}</div>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {items.map(it => {
-            const ok = it.status === 'confirmed';
-            const name = it.first_name || 'Друг';
-            return (
-              <div key={it.invited_id} className="bg-card border border-border1 rounded-2xl p-3 flex items-center gap-3">
-                {it.photo_url
-                  ? <img src={it.photo_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0 border border-accentSoft" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-                  : <div className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center bg-bgSoft border border-accentSoft text-accent text-sm font-btn font-bold">{name.slice(0, 1).toUpperCase()}</div>}
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-btn truncate">{name}</div>
-                  <div className="text-[10px] text-muted font-btn">{fmtDate(ok ? it.confirmed_at : it.created_at)} · {ok ? '✅ засчитан' : '⏳ ожидает первой примерки'}</div>
-                </div>
-                {ok && <div className="text-xs font-btn font-bold text-accent shrink-0">{it.reward > 0 ? `+${it.reward} ${triesWord(it.reward)}` : '💸 кэшбэк с покупок'}</div>}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </main>
-  );
-}
 
 const BUY_STARS_URL = 'https://buynstars.com/?ref=5wsgoi6fjrn2';
 
@@ -2997,30 +2854,32 @@ const fileRef = useRef(null);
   const [refReward, setRefReward] = useState(null);    // данные для модалки рубежа
   const shownRewardIds = useRef(new Set());            // чтобы не показывать одну награду дважды
 
-  const applyReferral = useCallback((info) => {
+    const applyReferral = useCallback((info) => {
     if (!info) return;
     setReferral(info);
     if (typeof info.balance === 'number') setUser(u => (u ? { ...u, balance: info.balance } : u));
-    const fresh = (info.unseen || []).filter(x => !shownRewardIds.current.has(x.id));
-    if (!fresh.length) return;
-    fresh.forEach(x => shownRewardIds.current.add(x.id));
-    const plainSum = fresh.filter(x => !x.milestone && x.amount > 0).reduce((a, x) => a + x.amount, 0);
-    const miles = fresh.filter(x => x.milestone);
-    if (plainSum > 0) {                                // toast за приглашения 1–5
-      setToast(`🎉 +${plainSum} ${triesWord(plainSum)} за приглашение`);
-      setTimeout(() => setToast(''), 3500);
-    }
-    if (miles.length) {                                // модалка за рубеж 10/20/30…
-      const last = miles[miles.length - 1];
-      setRefReward({ count: last.position, amount: miles.reduce((a, x) => a + x.amount, 0), next: last.position + 10 });
+    // готовые тексты приходят с сервера: unseen (друзья: kind 'friend' | 'gift') и unseen_events (покупки друзей)
+    const freshFriends = (info.unseen || []).filter(x => !shownRewardIds.current.has('f' + x.id));
+    const freshEvents = (info.unseen_events || []).filter(x => !shownRewardIds.current.has('e' + x.id));
+    if (!freshFriends.length && !freshEvents.length) return;
+    freshFriends.forEach(x => shownRewardIds.current.add('f' + x.id));
+    freshEvents.forEach(x => shownRewardIds.current.add('e' + x.id));
+    const gift = freshFriends.find(x => x.kind === 'gift');
+    if (gift) {                                        // 5-й друг: модалка
+      setRefReward({ text: gift.text });
       try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch {}
+    }
+    const toasts = [...freshFriends.filter(x => x.kind !== 'gift'), ...freshEvents].map(x => x.text);
+    if (toasts.length) {                               // 1–4-й друг, 6+-й друг, покупки друзей: toast
+      setToast(toasts[toasts.length - 1]);
+      setTimeout(() => setToast(''), 4500);
     }
     fetch(`${BACKEND}/api/referral/seen`, {            // отмечаем показанными
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', ids: fresh.map(x => x.id) }),
+      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', ids: freshFriends.map(x => x.id), event_ids: freshEvents.map(x => x.id) }),
     }).catch(() => {});
   }, []);
-
+  
   useEffect(() => {
     if (!user?.tg_id) return;                          // гость без initData — рефералку не грузим
     const load = () => fetch(`${BACKEND}/api/referral/info`, {
@@ -3413,11 +3272,10 @@ const closeScreen = () => {
         setPromoModal(false);
         showToast(d.unlimited ? '🎁 Безлимит на 24 часа' : `🎁 +${d.tries} на балансе`);
       }} />;
-
-  if (screen === 'subs') return <><SubscriptionsXmas onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} onOpenGift={() => setScreen('gift')} onOpenInvite={shareRef} />{nav}</>;
+  if (screen === 'subs') return <><Suspense fallback={null}><SubscriptionsXmas onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} onOpenGift={() => setScreen('gift')} onOpenInvite={shareRef} /></Suspense>{nav}</>;
   if (screen === 'buyTries') return <><BuyTriesScreen onBack={() => setScreen(null)} onBuy={buyTries} user={user} />{nav}</>;
   if (screen === 'referrals') return <>
-    <ReferralsScreen backend={BACKEND} user={user} info={referral} onBack={() => setScreen(null)} onToast={showToast} />
+    <ReferralsScreen backend={BACKEND} user={user} info={referral} onBack={() => setScreen(null)} onToast={showToast} onInfo={applyReferral} helpers={{ haptic, copyText, shareLink, makeRefLink }} />
     {toast && <div className="fixed top-4 inset-x-4 z-50 bg-card border border-accentSoft rounded-xl px-4 py-3 text-xs text-center text-title">{toast}</div>}
     {refReward && <ReferralRewardModal reward={refReward} onClose={() => setRefReward(null)} />}
     {nav}
@@ -3581,7 +3439,7 @@ const closeScreen = () => {
       )}
 
                  {/* ПЕЧЕНЬКА С СУДЬБОЙ */}
-      <NewYearFortune visible={tab === 'catalog' && !screen} />
+      <Suspense fallback={null}><NewYearFortune visible={tab === 'catalog' && !screen} /></Suspense>
       
     </div>
   );
