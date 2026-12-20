@@ -376,6 +376,31 @@ function tgShare(url, text = SHARE_TEXT) {
   } catch { window.open(u, '_blank'); }
 }
 
+// 🔗 Ссылка, которая открывает приложение сразу на нужной вещи.
+// Формат startapp: ref_<кто пригласил>_p<артикул WB>_s<источник>  (всё необязательно)
+function makeDeepLink({ tgId, wbId, src } = {}) {
+  const parts = [];
+  if (tgId) parts.push(`ref_${tgId}`);
+  if (wbId) parts.push(`p${wbId}`);
+  if (src) parts.push(`s${src}`);
+  return `https://t.me/${BOT_USERNAME}/app${parts.length ? `?startapp=${parts.join('_')}` : ''}`;
+}
+// 📤 Поделиться: друг откроет приложение прямо на этой вещи, а ты получишь приглашение
+function shareTryOn(resultUrl, product, tgId) {
+  const link = makeDeepLink({ tgId, wbId: product?.wb_id, src: 'sh' });
+  tgShare(link, 'Смотри, как на мне сидит эта вещь 😍 Примерь и ты — первая примерка бесплатно!');
+}
+// 📸 Сторис с кнопкой-ссылкой (кнопка в сторис работает у Telegram Premium; без неё просто картинка)
+function shareToStory(resultUrl, product, tgId) {
+  const link = makeDeepLink({ tgId, wbId: product?.wb_id, src: 'st' });
+  try {
+    window.Telegram.WebApp.shareToStory(resultUrl, {
+      text: '👗 Примерила онлайн до покупки — @' + BOT_USERNAME,
+      widget_link: { url: link, name: 'Примерить самой' },
+    });
+  } catch { tgShare(link, 'Смотри, как на мне сидит эта вещь 😍'); }
+}
+
 // ============ IMAGE ============
 function ProductImage({ src, fallback, alt, className = '', thumb = false }) {
   const [i, setI] = useState(0);
@@ -799,66 +824,6 @@ function SubscriptionSuccess({ sub, subscription, onClose }) {
           100% { transform: scale(1); }
         }
       `}</style>
-    </div>
-  );
-}
-
-// ============ СТРИК ============
-function StreakSheet({ streak, onClose }) {
-  const [rewards, setRewards] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const current = ((streak - 1) % 5) + 1;
-
-  useEffect(() => {
-    fetch(`${BACKEND}/api/streak-rewards`)
-      .then(r => r.json())
-      .then(d => { if (d.success) setRewards(d.rewards || []); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fade-in" />
-      <div className="relative w-full max-w-md bg-card rounded-t-3xl border-t border-border2 p-6 pb-8 animate-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="w-12 h-1 bg-border2 rounded-full mx-auto mb-5" />
-        <div className="text-center mb-5">
-          <div className="text-5xl mb-2">🔥</div>
-          <div className="text-xl font-btn font-bold mb-1">Серия {streak} {streak === 1 ? 'день' : streak < 5 ? 'дня' : 'дней'}</div>
-          <div className="text-xs text-muted font-btn">Заходи каждый день и получай награды</div>
-        </div>
-        <div className="space-y-2 mb-5">
-          {loading ? (
-            <div className="text-center py-6 text-muted text-xs font-btn">Загрузка…</div>
-          ) : (
-            [1,2,3,4,5].map(day => {
-              const r = rewards.find(x => x.day === day) || { enabled: true, tries: 0, text: '' };
-              const isPast = day < current;
-              const isCurrent = day === current;
-              const disabled = !r.enabled;
-
-              return (
-                <div key={day}
-                  className={`flex items-center gap-3 p-3 rounded-2xl border transition-all ${disabled ? 'opacity-40' : ''} ${isCurrent ? 'bg-accent/15 border-accent shadow-soft' : isPast ? 'bg-bgSoft border-border1 opacity-60' : 'bg-bgSoft border-border1'}`}>
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm font-btn ${isCurrent ? 'bg-accent text-bg' : 'bg-bg border border-border2 text-muted'}`}>
-                    {isPast ? '✓' : `Д${day}`}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className={`text-xs font-medium font-btn ${isCurrent ? 'text-accent' : 'text-title'}`}>
-                      {r.text || `День ${day}`}
-                    </div>
-                    <div className="text-[10px] text-muted font-btn">
-                      {disabled ? 'Отключено' : r.tries > 0 ? `+${r.tries} примерок` : 'Без награды'}
-                    </div>
-                  </div>
-                  {isCurrent && <span className="text-[9px] uppercase tracking-wider2 text-accent font-bold font-btn">Сегодня</span>}
-                </div>
-              );
-            })
-          )}
-        </div>
-        <button onClick={onClose} className="w-full bg-accent text-bg py-3.5 rounded-2xl text-xs font-bold uppercase tracking-wider2 font-btn">Понятно</button>
-      </div>
     </div>
   );
 }
@@ -1676,117 +1641,6 @@ function GiftScreen({ onBack, onToast, user }) {
   );
 }
 
-// ============ STREAK TIMER (в шапке) ============
-function StreakTimer({ user, onOpenSheet, onComplete, BACKEND }) {
-  const [seconds, setSeconds] = useState(0);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    if (!user?.tg_id) return;
-
-    let isActive = true;
-    let localSeconds = 0;
-    let unsentSeconds = 0;
-
-    // Загружаем текущий прогресс
-    const loadStatus = async () => {
-      try {
-        const r = await fetch(`${BACKEND}/api/streak/status`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-        });
-        const d = await r.json();
-        if (d.success && isActive) {
-          localSeconds = d.seconds_today || 0;
-          setSeconds(localSeconds);
-          setReady(true);
-        }
-      } catch {
-        if (isActive) setReady(true);
-      }
-    };
-    loadStatus();
-
-    // Локальный тик — каждую секунду
-    const localInterval = setInterval(() => {
-      if (document.hidden) return;
-      if (!isActive) return;
-      if (localSeconds >= 600) return;
-      localSeconds = Math.min(600, localSeconds + 1);
-      unsentSeconds += 1;
-      setSeconds(localSeconds);
-
-      if (localSeconds >= 600) {
-        clearInterval(localInterval);
-      }
-    }, 1000);
-
-    // Отправка на бэк — раз в 30 сек
-    const sendInterval = setInterval(async () => {
-      if (!isActive || document.hidden) return;
-      if (unsentSeconds <= 0) return;
-      const toSend = unsentSeconds;
-      unsentSeconds = 0;
-      try {
-        const r = await fetch(`${BACKEND}/api/streak/tick`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            initData: window.Telegram?.WebApp?.initData || '',
-            seconds: toSend,
-          }),
-        });
-        const d = await r.json();
-        if (d.success && isActive && d.just_completed) {
-          onComplete?.(d.streak_days);
-        }
-      } catch {}
-    }, 30000);
-
-    return () => {
-      isActive = false;
-      clearInterval(localInterval);
-      clearInterval(sendInterval);
-    };
-  }, [user?.tg_id]);
-
-  const completed = seconds >= 600;
-  const mins = Math.floor((600 - seconds) / 60);
-  const secs = (600 - seconds) % 60;
-
-  if (!ready) return null;
-
-  return (
-    <button
-      onClick={onOpenSheet}
-      className={`relative flex items-center gap-1 px-2 py-1.5 rounded-full border active:scale-95 transition font-btn shrink-0 ${
-        completed
-          ? 'xmas-pill'
-          : 'xmas-pill opacity-80'
-      }`}
-    >
-      {completed ? (
-        <>
-          <span className="text-[11px]">🔥</span>
-          <span className="text-[11px] font-bold text-orange-300">{user.streak_days || 0}</span>
-        </>
-      ) : (
-        <>
-          <span className="text-[11px] opacity-60">⏱</span>
-          <span className="text-[11px] font-bold text-muted">
-            {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
-          </span>
-          <span
-            className="absolute bottom-0 left-0 h-[2px] bg-accent rounded-full transition-all duration-500"
-            style={{ width: `${(seconds / 600) * 100}%` }}
-          />
-        </>
-      )}
-    </button>
-  );
-}
-
 // ============ ADMIN SCREEN ============
 function AdminScreen({ user, onBack, onToast, onCatalogRefreshed }) {
   const [tab, setTab] = useState('refresh');
@@ -1867,7 +1721,6 @@ function AdminScreen({ user, onBack, onToast, onCatalogRefreshed }) {
      <div className="grid grid-cols-2 gap-2 mb-6">
   <button onClick={() => setTab('refresh')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'refresh' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>🔄 Пополнение</button>
   <button onClick={() => setTab('cleanup')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'cleanup' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>🧹 Подчистка</button>
-  <button onClick={() => setTab('streak')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'streak' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>🔥 Серия</button>
   <button onClick={() => setTab('banner')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'banner' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>📢 Баннер</button>
   <button onClick={() => setTab('subs')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'subs' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>💎 Тарифы</button>               <button onClick={() => setTab('usersubs')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'usersubs' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>👥 Юзеры</button>
 </div>
@@ -1929,148 +1782,10 @@ function AdminScreen({ user, onBack, onToast, onCatalogRefreshed }) {
       )}
 
       {tab === 'cleanup' && <AdminCleanup onToast={onToast} onCatalogRefreshed={onCatalogRefreshed} />}
-{tab === 'streak' && <AdminStreak onToast={onToast} />}
 {tab === 'banner' && <AdminBanner onToast={onToast} />}
 {tab === 'subs' && <AdminSubscriptions onToast={onToast} />}
       {tab === 'usersubs' && <AdminUserSubs onToast={onToast} />}
 </main>
-  );
-}
-
-// ============ ADMIN STREAK ============
-function AdminStreak({ onToast }) {
-  const [rewards, setRewards] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [dirty, setDirty] = useState({});
-  const [saving, setSaving] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const r = await fetch(`${BACKEND}/api/streak-rewards`);
-      const d = await r.json();
-      if (d.success) {
-        setRewards(d.rewards || []);
-        setDirty({});
-      }
-    } catch { onToast('Ошибка загрузки'); }
-    finally { setLoading(false); }
-  }, [onToast]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const setField = (day, field, value) => {
-    const current = rewards.find(x => x.day === day) || { day, enabled: true, tries: 0, text: '' };
-    setDirty(prev => ({
-      ...prev,
-      [day]: { ...(prev[day] || current), [field]: value },
-    }));
-  };
-
-  const getVal = (day, field, fallback) => {
-    if (dirty[day] && dirty[day][field] !== undefined) return dirty[day][field];
-    const r = rewards.find(x => x.day === day);
-    return r ? r[field] : fallback;
-  };
-
-  const hasChanges = Object.keys(dirty).length > 0;
-
-  const saveAll = async () => {
-    if (!hasChanges) return;
-    setSaving(true);
-    try {
-      const promises = Object.entries(dirty).map(([day, patch]) => {
-        const current = rewards.find(x => x.day === Number(day)) || { day: Number(day), enabled: true, tries: 0, text: '' };
-        const merged = { ...current, ...patch };
-        return fetch(`${BACKEND}/api/admin/streak-rewards/update`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            initData: window.Telegram?.WebApp?.initData || '',
-            day: Number(day),
-            enabled: merged.enabled,
-            tries: merged.tries,
-            own_tries: 0,
-            text: merged.text,
-          }),
-        }).then(r => r.json());
-      });
-      const results = await Promise.all(promises);
-      if (results.every(r => r.success)) {
-        await load();
-        onToast('✅ Все изменения сохранены');
-      } else {
-        onToast('❌ Ошибка сохранения');
-      }
-    } catch { onToast('Ошибка сети'); }
-    finally { setSaving(false); }
-  };
-
-  if (loading) return <div className="text-center py-12 text-muted text-sm font-btn">Загрузка…</div>;
-
-  return (
-    <div>
-      <p className="text-xs text-muted mb-4 font-btn">
-        Настрой награды за серию. Отключи день — награда не выдаётся.
-      </p>
-
-      <div className="space-y-3 mb-4">
-        {[1,2,3,4,5].map(day => {
-          const enabled = getVal(day, 'enabled', true);
-          const tries = getVal(day, 'tries', 0);
-          const text = getVal(day, 'text', '');
-          const isDirty = !!dirty[day];
-          return (
-            <div key={day}
-              className={`bg-card border rounded-2xl p-4 transition-all ${enabled ? 'border-accentSoft' : 'border-border1 opacity-60'} ${isDirty ? 'ring-1 ring-accent/40' : ''}`}>
-              <div className="flex items-center justify-between mb-3">
-                <div className="text-sm font-btn font-bold">День {day}</div>
-                <button
-                  onClick={() => setField(day, 'enabled', !enabled)}
-                  className={`px-3 py-1.5 rounded-full text-[10px] font-bold font-btn ${enabled ? 'bg-accent text-bg' : 'bg-bgSoft border border-border2 text-muted'}`}
-                >
-                  {enabled ? '✓ ВКЛ' : 'ВЫКЛ'}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 mb-3">
-                <label className="block">
-                  <div className="text-[10px] uppercase text-muted mb-1 font-btn">Примерок</div>
-                  <input
-                    type="number" min="0" inputMode="numeric"
-                    value={tries}
-                    onChange={(e) => setField(day, 'tries', Number(e.target.value) || 0)}
-                    className="w-full bg-bg border border-border1 rounded-xl px-3 py-2 text-sm outline-none font-btn"
-                  />
-                </label>
-                <label className="block">
-                  <div className="text-[10px] uppercase text-muted mb-1 font-btn">Текст награды</div>
-                  <input
-                    type="text" maxLength={100}
-                    value={text}
-                    placeholder={`День ${day} · +${tries} примерок`}
-                    onChange={(e) => setField(day, 'text', e.target.value)}
-                    className="w-full bg-bg border border-border1 rounded-xl px-3 py-2 text-sm outline-none font-btn"
-                  />
-                </label>
-              </div>
-
-              {isDirty && (
-                <div className="text-[9px] uppercase text-accent font-btn">● не сохранено</div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <button
-        onClick={saveAll}
-        disabled={!hasChanges || saving}
-        className="w-full bg-accent text-bg py-4 rounded-2xl text-xs font-bold uppercase font-btn disabled:opacity-40 sticky bottom-4"
-      >
-        {saving ? '⏳ Сохраняю…' : hasChanges ? `💾 Сохранить всё (${Object.keys(dirty).length})` : '💾 Сохранить всё'}
-      </button>
-    </div>
   );
 }
 
@@ -2571,6 +2286,9 @@ function AdminBanner({ onToast }) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+        // 🔗 Ссылка на конкретную вещь из соцсетей
+        const deepWb = (sp.match(/(?:^|_)p(\d{5,12})(?:_|$)/) || [])[1];
+        if (deepWb) fetch(`${BACKEND}/api/product-by-wb?wb=${deepWb}`).then(r => r.json()).then(pd => { if (pd.success && pd.item) setDeepItem(pd.item); }).catch(() => {});
     fetch(`${BACKEND}/api/banner`).then(r => r.json()).then(d => {
       setBanner(d.banner || { title: 'Ограниченное предложение', subtitle: 'СЕКРЕТНАЯ подписка', sub_id: 'secret', bg_from: '#E91E63', bg_to: '#880E4F', emoji: '🎁', enabled: true });
     }).catch(() => {
@@ -2908,12 +2626,6 @@ function ProfileScreen({ user, myRank, onOpenSubs, onOpenBuyTries, onOpenHistory
           <div className="text-sm font-medium font-btn truncate">{user?.first_name || 'Гость'}</div>
           <div className="text-xs text-muted font-btn truncate">@{user?.username || 'user'}</div>
           <div className="flex flex-wrap gap-1.5 mt-1.5">
-            {user?.streak_days > 0 && (
-              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 font-btn">
-                <span className="text-[10px]">🔥</span>
-                <span className="text-[10px] text-orange-300 font-bold">{user.streak_days} дн.</span>
-              </div>
-            )}
             {myRank?.rank && (
               <button onClick={onOpenLeaderboard} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/20 border border-accent/40 active:scale-95 transition font-btn">
                 <span className="text-[10px]">👑</span>
@@ -3279,10 +2991,8 @@ const [previousTab, setPreviousTab] = useState('catalog');
   const [likedIds, setLikedIds] = useState(new Set());
   const [toast, setToast] = useState('');
   const [welcomeBonus, setWelcomeBonus] = useState(null);
-  const [showStreak, setShowStreak] = useState(false);
+  const [deepItem, setDeepItem] = useState(null); // вещь из ссылки соцсетей
   const [myRank, setMyRank] = useState(null);
-  const [streakSeconds, setStreakSeconds] = useState(0);
-const [streakJustCompleted, setStreakJustCompleted] = useState(false);
   const [successAnimation, setSuccessAnimation] = useState(null);
   const [banner, setBanner] = useState(null);
   const [mySub, setMySub] = useState(null);
@@ -3388,9 +3098,7 @@ const closeScreen = () => {
         fetch(`${BACKEND}/api/subscriptions`).then(r => r.json()).then(s => { if (s.success && s.items) setSubs(s.items); }).catch(() => {});
         if (d.one_time_message) setOneTimeMsg(d.one_time_message);
         if (!d.user.onboarded && localStorage.getItem('gf_onboarded') !== '1') setShowOnboarding(true);
-        else if (!d.user.personalized) setShowPersonalization(true);
-        if (d.daily_bonus > 0) { setWelcomeBonus(`🎁 +${d.daily_bonus} попытка за вход!`); setTimeout(() => setWelcomeBonus(null), 4000); }
-        if (d.streak_bonus > 0) { setTimeout(() => { setWelcomeBonus(`🔥 Серия 5 дней! +${d.streak_bonus}`); setTimeout(() => setWelcomeBonus(null), 5000); }, 5000); }
+        else if (!d.user.personalized && !/(?:^|_)p\d{5,12}(?:_|$)/.test(sp)) setShowPersonalization(true); // у пришедших по ссылке на вещь тест не мешает
       } else setUser({ tg_id: 0, first_name: 'Гость', username: '—', photo_url: '', balance: 0, own_tries: 0, onboarded: true, personalized: true, streak_days: 0, is_admin: false });
     }).catch(() => setUser({ tg_id: 0, first_name: 'Гость', username: '—', photo_url: '', balance: 0, own_tries: 0, onboarded: true, personalized: true, streak_days: 0, is_admin: false }));
   }, []);
@@ -3464,7 +3172,7 @@ const closeScreen = () => {
           setSuccessAnimation({
             sub: subData || { name: subId, emoji: '💎', accent: '#D4AF37' },
             subscription: newSub,
-            isRenew: newSub && user?.streak_days >= 0,
+            isRenew: !!newSub,
           });
 
           // Обновляем user если нужно
@@ -3660,6 +3368,11 @@ const closeScreen = () => {
     loadCatalog(category, false);
   }, [category, user?.tg_id, loadCatalog]);
   
+  // 🔗 Пришли по ссылке из соцсетей (startapp=p12345678_syt) — сразу открываем нужную вещь
+  useEffect(() => {
+    if (deepItem && user?.tg_id) { handleProductPick(deepItem); setDeepItem(null); }
+  }, [deepItem, user?.tg_id]);
+
   const handleProductPick = (item) => {
     if (!hasTries()) setPromoModal(true);
     haptic('light');
@@ -3762,9 +3475,6 @@ const closeScreen = () => {
             </div>
           </button>
           <div className="flex items-center gap-1.5 shrink-0">
-            {user.streak_days >= 0 && (
-              <StreakTimer user={user} BACKEND={BACKEND} onOpenSheet={() => setShowStreak(true)} onComplete={(newStreak) => { setStreakJustCompleted(true); setUser(u => u ? { ...u, streak_days: newStreak } : u); }} />
-            )}
             <button onClick={() => { setScreen('buyTries'); }} className="xmas-pill flex items-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-btn shrink-0">
               <span className="text-[#F7E2A6]">✨</span>
               <span>{user.balance ?? 0}</span>
@@ -3786,7 +3496,6 @@ const closeScreen = () => {
       {successAnimation && (
         <SubscriptionSuccess sub={successAnimation.sub} subscription={successAnimation.subscription} onClose={() => { setSuccessAnimation(null); loadCatalog(category); fetch(`${BACKEND}/api/my-subscription`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }) }).then(r => r.json()).then(d => { if (d.success) setMySub(d.subscription); }).catch(() => {}); }} />
       )}
-      {showStreak && <StreakSheet streak={user.streak_days} onClose={() => setShowStreak(false)} />}
 
       {oneTimeMsg && (
         <div className="fixed inset-0 bg-black/80 z-[70] flex items-center justify-center p-5 animate-fade-in" onClick={() => setOneTimeMsg(null)}>
@@ -3861,8 +3570,11 @@ const closeScreen = () => {
             <>
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <button onClick={() => downloadImage(resultImage, `style-room-${selected?.wb_id || 'result'}.jpg`)} className="w-full bg-accent text-bg py-4 rounded-2xl text-xs font-bold uppercase font-btn">📥 Скачать</button>
-                <button onClick={() => tgShare(resultImage)} className="w-full border border-accentSoft text-accent py-4 rounded-2xl text-xs font-bold uppercase font-btn">📤 Поделиться</button>
+                <button onClick={() => shareTryOn(resultImage, selected, user?.tg_id)} className="w-full border border-accentSoft text-accent py-4 rounded-2xl text-xs font-bold uppercase font-btn">📤 Поделиться</button>
               </div>
+              {typeof window !== 'undefined' && window.Telegram?.WebApp?.shareToStory && (
+                <button onClick={() => shareToStory(resultImage, selected, user?.tg_id)} className="xmas-cta w-full py-4 rounded-2xl text-xs font-bold uppercase font-btn mb-3 active:scale-[0.98] transition">📸 Выложить в сторис</button>
+              )}
               <a href={wbUrl(selected?.wb_id)} target="_blank" rel="noreferrer" className="block w-full border border-border2 text-muted2 text-center py-3 rounded-2xl text-xs uppercase mb-3 font-btn">🛍 Открыть на WB</a>
             </>
           ) : <EmptyState emoji="😕" title="Не получилось" text="Попробуй другое фото или товар" />}
