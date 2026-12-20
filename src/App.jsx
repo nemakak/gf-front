@@ -56,9 +56,6 @@ const peopleWord = (n) => pluralRu(n, 'человек', 'человека', 'ч�
 function ReferralBanner({ info, onInvite, onOpen }) {
   if (!info) return null; // гость или данные ещё не загрузились
   const count = info.referralCount || 0;
-  const done = 10 - info.remainingToMilestone;           // сколько друзей набрано в текущей десятке
-  const pct = Math.max(0, Math.min(100, (done / 10) * 100));
-  const left = info.remainingToMilestone;
 
   return (
     <div className="w-full mb-5 rounded-2xl border border-accentSoft bg-card p-4 animate-slide-up">
@@ -78,16 +75,11 @@ function ReferralBanner({ info, onInvite, onOpen }) {
         </div>
       </div>
 
-      {/* Прогресс до ближайшего рубежа */}
-      <div className="h-2 rounded-full bg-bg overflow-hidden mb-1.5" style={{ border: '1px solid rgba(212,175,55,0.3)' }}>
-        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: 'linear-gradient(90deg,#C9A959,#F7E2A6)' }} />
-      </div>
-      <div className="text-[11px] text-muted2 font-btn mb-1">
-        До +{info.milestoneReward} примерок: осталось {left} {pluralRu(left, 'человек', 'человека', 'человек')}
-      </div>
+      <div className="text-[11px] text-muted2 font-btn mb-1">💸 С каждой покупки друга тебе возвращается {info.cashbackPercent ?? 20}% примерками</div>
       {count < info.firstN && (
-        <div className="text-[10px] text-muted font-btn mb-1">Каждый из первых {info.firstN} друзей — ещё +{info.firstReward} примерка</div>
+        <div className="text-[10px] text-muted font-btn mb-1">Первые {info.firstN} друзей — ещё +{info.firstReward} примерка за каждого</div>
       )}
+      <div className="text-[10px] text-muted font-btn mb-1">🎁 Другу — +{info.friendBuyBonus ?? 2} примерки к первой покупке</div>
       {info.pendingReferrals > 0 && (
         <div className="text-[10px] text-muted font-btn mb-1">⏳ Ждут первой примерки: {info.pendingReferrals}</div>
       )}
@@ -142,8 +134,6 @@ function ReferralsScreen({ backend, user, info, onBack, onToast }) {
 
   const count = info?.referralCount || 0;
   const total = count + (info?.pendingReferrals || 0);
-  const left = info?.remainingToMilestone ?? 10;
-  const done = 10 - left;
 
   return (
     <main className="px-5 pt-5 pb-24 animate-fade-in">
@@ -161,14 +151,11 @@ function ReferralsScreen({ backend, user, info, onBack, onToast }) {
             <div className="text-[10px] uppercase text-muted font-btn">Заработано примерок</div>
           </div>
         </div>
-        <div className="h-2 rounded-full bg-bg overflow-hidden mb-1.5" style={{ border: '1px solid rgba(212,175,55,0.3)' }}>
-          <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(0, Math.min(100, (done / 10) * 100))}%`, background: 'linear-gradient(90deg,#C9A959,#F7E2A6)' }} />
-        </div>
-        <div className="text-[11px] text-muted2 font-btn">
-          До +{info?.milestoneReward ?? 5} примерок: осталось {left} {pluralRu(left, 'человек', 'человека', 'человек')}
+        <div className="text-[11px] text-muted2 font-btn leading-relaxed">
+          💸 С каждой покупки друга тебе возвращается {info?.cashbackPercent ?? 20}% примерками{info?.friendsBought > 0 ? ` · друзей купили: ${info.friendsBought}` : ''}
         </div>
         <div className="text-[10px] text-muted font-btn mt-2 leading-relaxed">
-          Друг засчитывается после своей первой примерки. Первые {info?.firstN ?? 5} друзей — по +{info?.firstReward ?? 1} примерке, а каждый 10-й — +{info?.milestoneReward ?? 5}.
+          Друг засчитывается после своей первой примерки (хватит и бесплатной). Первые {info?.firstN ?? 3} друга — по +{info?.firstReward ?? 1} примерке, дальше ты получаешь {info?.cashbackPercent ?? 20}% с их покупок. Твоему другу — +{info?.friendBuyBonus ?? 2} примерки в подарок к первой покупке.
         </div>
       </div>
 
@@ -199,7 +186,7 @@ function ReferralsScreen({ backend, user, info, onBack, onToast }) {
                   <div className="text-sm font-btn truncate">{name}</div>
                   <div className="text-[10px] text-muted font-btn">{fmtDate(ok ? it.confirmed_at : it.created_at)} · {ok ? '✅ засчитан' : '⏳ ожидает первой примерки'}</div>
                 </div>
-                {ok && <div className="text-xs font-btn font-bold text-accent shrink-0">{it.reward > 0 ? `+${it.reward} ${triesWord(it.reward)}` : 'без награды'}</div>}
+                {ok && <div className="text-xs font-btn font-bold text-accent shrink-0">{it.reward > 0 ? `+${it.reward} ${triesWord(it.reward)}` : '💸 кэшбэк с покупок'}</div>}
               </div>
             );
           })}
