@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import Snow from './components/Snow.jsx';
 const NewYearFortune = lazy(() => import('./components/NewYearFortune.jsx'));
-import ReferralsScreen, { ReferralRewardModal, WheelScreen, getWheelStatus } from './components/ReferralsScreen.jsx';
+import ReferralsScreen, { ReferralRewardModal } from './components/ReferralsScreen.jsx';
+import WheelScreen, { getWheelStatus } from './components/WheelScreen.jsx';
 const SubscriptionsXmas = lazy(() => import('./components/SubscriptionsXmas.jsx'));
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
@@ -2806,7 +2807,6 @@ let shownThisSession = false;
 
 function WheelNudge({ backend, user, visible, onOpen }) {
   const [show, setShow] = useState(false);
-  const [maxPrize] = useState(50);
 
   useEffect(() => {
     if (!user?.tg_id || shownThisSession) return;
@@ -2828,7 +2828,7 @@ function WheelNudge({ backend, user, visible, onOpen }) {
       <div className="sr-nudge-ico">🎡</div>
       <div className="flex-1 min-w-0">
         <div className="sr-h2" style={{ fontSize: 15 }}>Бесплатный спин ждёт!</div>
-        <div className="sr-small" style={{ color: '#f1d9a8' }}>Крути колесо — до {maxPrize} бонусов</div>
+        <div className="sr-small" style={{ color: '#f1d9a8' }}>Крути колесо — выигрывай бонусы</div>
       </div>
       <button
         onClick={() => { setShow(false); try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('medium'); } catch {} onOpen(); }}
