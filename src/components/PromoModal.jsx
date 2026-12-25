@@ -1,11 +1,10 @@
 import { useState } from 'react';
 
-// Окно «Примерки закончились»: подписка → пригласить друга → колесо → промокод.
-// Ставится ВМЕСТО старого PromoModal.jsx (полная замена файла). Пропс onOpenWheel необязательный.
+import { postApi } from '../api.js';
 
 function hap(t = 'light') { try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(t); } catch {} }
 
-export default function PromoModal({ backend, onClose, onSuccess, onOpenSubs, onInvite, onOpenWheel }) {
+export default function PromoModal({ onClose, onSuccess, onOpenSubs, onInvite, onOpenClub }) {
   const [codeOpen, setCodeOpen] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -15,11 +14,7 @@ export default function PromoModal({ backend, onClose, onSuccess, onOpenSubs, on
     if (!code.trim() || busy) return;
     setBusy(true); setError('');
     try {
-      const r = await fetch(`${backend}/api/redeem-promo`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', code: code.trim() }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/redeem-promo', { code: code.trim() });
       if (d.success) onSuccess(d); else setError(d.error || 'Не получилось активировать');
     } catch { setError('Нет связи. Попробуй ещё раз'); }
     finally { setBusy(false); }
@@ -34,7 +29,7 @@ export default function PromoModal({ backend, onClose, onSuccess, onOpenSubs, on
 
         <div className="flex flex-col gap-2.5">
           {onOpenSubs && <button onClick={() => { hap('medium'); onOpenSubs(); }} className="sr-btn sr-btn-ruby">👑 Оформить подписку</button>}
-          {onOpenWheel && <button onClick={() => { hap('medium'); onOpenWheel(); }} className="sr-btn sr-btn-gold">🎡 Крутить колесо бонусов</button>}
+          {onOpenClub && <button onClick={() => { hap('medium'); onOpenClub(); }} className="sr-btn sr-btn-gold">🎁 Бонусный клуб</button>}
           {onInvite && <button onClick={() => { hap('medium'); onInvite(); }} className="sr-btn sr-btn-ghost">👥 Позвать друга</button>}
 
           {!codeOpen ? (

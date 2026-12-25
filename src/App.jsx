@@ -1,13 +1,13 @@
 import PromoModal from './components/PromoModal.jsx';
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
-import Snow from './components/Snow.jsx';
+import StudioIcon from './components/StudioIcon.jsx';
+import { api, postApi, tryOnJob } from './api.js';
 const NewYearFortune = lazy(() => import('./components/NewYearFortune.jsx'));
-import ReferralsScreen, { ReferralRewardModal } from './components/ReferralsScreen.jsx';
-import WheelScreen, { getWheelStatus } from './components/WheelScreen.jsx';
+import ReferralsScreen from './components/ReferralsScreen.jsx';
+import BonusClub from './components/BonusClub.jsx';
 const SubscriptionsXmas = lazy(() => import('./components/SubscriptionsXmas.jsx'));
 
-const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
 const PROXY_URL = 'https://gf-images.maxgamingbrawlstars.workers.dev';
 
 // ============================================================
@@ -136,28 +136,28 @@ function playReadySound() {
   } catch {}
 }
 
-function compressImage(file, maxSide = 720, quality = 0.7) {
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        let { width, height } = img;
-        const k = Math.min(1, maxSide / Math.max(width, height));
-        width = Math.round(width * k); height = Math.round(height * k);
-        const c = document.createElement('canvas');
-        c.width = width; c.height = height;
-        c.getContext('2d').drawImage(img, 0, 0, width, height);
-        let dataUrl = c.toDataURL('image/jpeg', quality);
-        if (dataUrl.length > 900 * 1024) dataUrl = c.toDataURL('image/jpeg', 0.5);
-        res(dataUrl);
-      };
-      img.onerror = rej;
-      img.src = e.target.result;
-    };
-    r.onerror = rej;
-    r.readAsDataURL(file);
-  });
+async function compressImage(file) {
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  try {
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    for (const [size, quality] of [[720, 0.7], [720, 0.58], [640, 0.54], [512, 0.5]]) {
+      const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * k));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * k));
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL('image/jpeg', quality);
+      // Conservative client budget including the base64 overhead.
+      if (data.startsWith('data:image/jpeg;base64,') && data.length <= 440000) return data;
+    }
+    throw new Error('Не удалось сжать фото.');
+  } finally { URL.revokeObjectURL(url); }
 }
 
 async function downloadImage(url, filename = 'style-room.jpg') {
@@ -284,7 +284,7 @@ function ProductImage({ src, fallback, alt, className = '', thumb = false }) {
         alt={alt}
         onLoad={() => setLoaded(true)}
         onError={() => i < list.length - 1 && setI(i + 1)}
-        className={`object-cover bg-card w-full h-full transition-all duration-500 ${loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-105'} ${className}`}
+        className={`object-cover bg-bgSoft w-full h-full transition-all duration-500 ${loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-105'} ${className}`}
         loading="lazy"
         decoding="async"
       />
@@ -292,92 +292,33 @@ function ProductImage({ src, fallback, alt, className = '', thumb = false }) {
   );
 }
 
-// ============ LIKE ============
-function LikeButton({ liked, onToggle, size = 'md' }) {
-  const [animate, setAnimate] = useState(false);
-  const handleClick = (e) => {
-    e.stopPropagation();
-    haptic('medium');
-    setAnimate(true);
-    setTimeout(() => setAnimate(false), 400);
-    onToggle();
-  };
-  const sz = size === 'sm' ? 'w-7 h-7 text-sm' : 'w-9 h-9 text-lg';
-    return (
-    <button onClick={handleClick}
-      className={`${sz} rounded-full flex items-center justify-center transition-all duration-200 active:scale-90 ${liked ? 'xmas-like-on' : 'xmas-like'} ${animate ? 'animate-heart' : ''}`}>
-      {liked
-        ? <span className="text-[#F7E2A6] drop-shadow-[0_0_4px_rgba(247,226,166,0.9)]">♥</span>
-        : <span className="text-[#D4AF37]">♡</span>}
-    </button>
-  );
-}
-
-// ============ PRODUCT CARD ============
 function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon }) {
   const title = item.description || item.name || 'Товар';
-  const shopUrl = wbUrl(item.wb_id);
-  const priceText = item.price ? `≈ ${item.price.replace(/^≈\s*/, '')}` : null;
-
+  const price = item.price ? `≈ ${String(item.price).replace(/^≈\s*/, '')}` : 'Цена на WB';
   return (
-    <div className={`group relative bg-card border rounded-2xl overflow-hidden transition-all ${selected ? 'border-accent shadow-soft' : 'border-border1 hover:border-accentSoft'}`}>
-      <button onClick={() => { haptic('light'); onToggle ? onToggle(item) : onPick(item); }} className="block w-full text-left active:scale-[0.98] transition">
-        <div className="relative aspect-[3/4] overflow-hidden">
-          <ProductImage thumb src={item.image_url} fallback={item.fallback_url} alt={title} className="w-full h-full group-hover:scale-105 transition-transform duration-500" />
-
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
-
-          <div className="xmas-badge absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full backdrop-blur text-[9px] uppercase tracking-wider2 font-btn">
-            {CATEGORIES.find(c => c.key === item.category)?.label || 'Одежда'}
-          </div>
-
-          {onToggle ? (
-            <div className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center border ${selected ? 'bg-accent text-bg border-accent' : 'xmas-badge text-title'}`}>
-              {selected ? '✓' : '+'}
-            </div>
-          ) : (
-            onLike && (
-              <div className="absolute top-2.5 right-2.5">
-                <LikeButton liked={liked} onToggle={() => onLike(item.id)} />
-              </div>
-            )
-          )}
-
-          <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between pointer-events-none">
-            {priceText ? (
-              <span className="text-[13px] font-bold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] font-btn">
-                {priceText}
-              </span>
-            ) : (
-              <span className="text-[11px] font-medium text-white/70 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] font-btn">
-                Цена на WB →
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="p-3 pb-2">
-          <div className="font-product text-[13px] leading-snug line-clamp-2 h-[38px] text-title">{title}</div>
-        </div>
+    <article className="studio-product" data-selected={!!selected}>
+      <button className="studio-product-open" onClick={() => { haptic(); (onToggle || onPick)(item); }}>
+        <span className="studio-photo">
+          <ProductImage thumb src={item.image_url} fallback={item.fallback_url} alt={title} className="w-full h-full" />
+          <span className="studio-price">{price}</span>
+          {onToggle && <span className="studio-like">{selected ? '✓' : '+'}</span>}
+        </span>
+        <span className="studio-product-title line-clamp-2">{title}</span>
       </button>
-
-            <div className="px-3 pb-3 flex items-center gap-2">
-        <a href={shopUrl} target="_blank" rel="noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className="xmas-icon-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-base active:scale-95 transition">
-          🛍
-        </a>
-        <button
-          onClick={() => { haptic('medium'); onTryon ? onTryon(item) : onPick(item); }}
-          className="xmas-cta flex-1 h-9 rounded-xl active:scale-[0.97] transition-all group"
-        >
-          <span className="relative z-10 flex items-center justify-center h-full w-full text-[10px] font-bold uppercase tracking-[0.06em] font-btn leading-none">
-            Примерить
-          </span>
-          <span className="absolute inset-0 -translate-x-full group-active:translate-x-0 transition-transform bg-white/10" />
+      {onLike && !onToggle && (
+        <button className="studio-like" aria-pressed={!!liked}
+          aria-label={liked ? 'Убрать из избранного' : 'Добавить в избранное'}
+          onClick={() => { haptic(); onLike(item.id); }}>
+          <StudioIcon name="heart" size={19} filled={liked}/>
         </button>
+      )}
+      <div className="studio-product-actions">
+        <a aria-label="Открыть товар на Wildberries" href={wbUrl(item.wb_id)} target="_blank" rel="noreferrer">
+          <StudioIcon name="bag" size={18}/>
+        </a>
+        <button onClick={() => { haptic('medium'); (onTryon || onPick)(item); }}>Примерить</button>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -683,15 +624,7 @@ function PersonalizationTest({ user, onDone, onToast }) {
       setStep(step + 1);
     } else {
       setSaving(true);
-      fetch(`${BACKEND}/api/save-personalization`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          initData: window.Telegram?.WebApp?.initData || '',
-          answers: next,
-        }),
-      })
-        .then(r => r.json())
+      postApi('/api/save-personalization', { answers: next })
         .then(d => { if (d.success) onDone(); else onToast('Ошибка сохранения'); })
         .catch(() => onToast('Нет связи'))
         .finally(() => setSaving(false));
@@ -736,41 +669,22 @@ function PersonalizationTest({ user, onDone, onToast }) {
 
 // ============ BOTTOM NAV ============
 function BottomNav({ active, onChange }) {
-  const ic = (active, children) => (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill={active ? 'rgba(31,138,95,0.45)' : 'none'}
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
-      style={{ filter: active ? 'drop-shadow(0 0 5px rgba(212,175,55,0.8))' : 'none' }}>
-      {children}
-    </svg>
-  );
-  const items = [
-    { key: 'catalog', label: 'Каталог',  icon: (a) => ic(a, <><path d="M12 7a2 2 0 1 0-2-2"/><path d="M12 7v2l8.5 5.2a1.2 1.2 0 0 1-.6 2.2H4.1a1.2 1.2 0 0 1-.6-2.2L12 9"/></>) },
-    { key: 'search',  label: 'Поиск',    icon: (a) => ic(a, <><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></>) },
-    { key: 'subs',    label: 'Подписка', icon: (a) => ic(a, <><path d="M6 4h12l3.5 5L12 20.5 2.5 9z"/><path d="M2.5 9h19M9 4l-2 5 5 11.5M15 4l2 5-5 11.5"/></>) },
-    { key: 'profile', label: 'Профиль',  icon: (a) => ic(a, <><circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-3.8 4.2-5.5 8-5.5s6.8 1.7 8 5.5"/></>) },
+  const tabs = [
+    ['catalog', 'Каталог', 'hanger'],
+    ['search', 'Поиск', 'search'],
+    ['subs', 'Подписка', 'diamond'],
+    ['profile', 'Профиль', 'user'],
   ];
   return createPortal(
-    <div className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none">
-      <nav className="xmas-nav pointer-events-auto mx-auto max-w-md"
-        style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 10px), 10px)' }}>
-        <span className="xmas-nav-spark" style={{ top: 6, left: '18%' }}>✦</span>
-        <span className="xmas-nav-spark" style={{ top: 10, left: '52%', animationDelay: '-1s' }}>✧</span>
-        <span className="xmas-nav-spark" style={{ top: 5, left: '84%', animationDelay: '-1.7s' }}>✦</span>
-        <div className="flex items-center justify-around px-2 pt-2.5 pb-1">
-          {items.map(it => {
-            const isActive = active === it.key;
-            return (
-              <button key={it.key}
-                onClick={() => { haptic('light'); onChange(it.key); }}
-                className={`flex flex-col items-center gap-0.5 py-1.5 px-4 rounded-2xl transition-all duration-300 ${isActive ? 'xmas-nav-item-active' : 'xmas-nav-item'}`}>
-                {it.icon(isActive)}
-                <span className={`text-[9px] uppercase font-btn ${isActive ? 'font-bold' : ''}`}>{it.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    </div>,
+    <nav className="studio-nav" aria-label="Разделы приложения">
+      {tabs.map(([key, label, icon]) => (
+        <button key={key} aria-current={active === key ? 'page' : undefined}
+          onClick={() => { haptic(); onChange(key); }}>
+          <StudioIcon name={icon} size={23}/>
+          {label}
+        </button>
+      ))}
+    </nav>,
     document.body
   );
 }
@@ -812,11 +726,7 @@ function SubscriptionsScreen({ onBack, onBuy, subs = [], user, triesPrice = 10, 
   useEffect(() => {
     if (!user?.tg_id) return;
     setLoadingMy(true);
-    fetch(`${BACKEND}/api/my-subscription`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-    })
-      .then(r => r.json())
+    postApi('/api/my-subscription')
       .then(d => { if (d.success) setMySub(d.subscription); })
       .catch(() => {})
       .finally(() => setLoadingMy(false));
@@ -1139,11 +1049,11 @@ function OwnTriesScreen({ tries, unlimited, onBack, onToast, onUsed, onNoTries }
     try {
       setHumanImg('');
       onToast('Обрабатываю фото…');
-      const compressed = await compressImage(f, 720, 0.7);
+      const compressed = await compressImage(f);
       await new Promise(r => setTimeout(r, 150));
       setHumanImg(compressed);
       onToast('Фото загружено ✓');
-    } catch { onToast('Ошибка'); }
+    } catch { onToast('Не удалось прочитать фото. Выбери другое.'); }
   };
   const article = (wbLink.match(/catalog\/(\d{5,12})/i) || wbLink.match(/[?&]nm=(\d{5,12})/i) || wbLink.match(/(?<!\d)(\d{6,12})(?!\d)/))?.[1];
   const run = async () => {
@@ -1153,11 +1063,11 @@ function OwnTriesScreen({ tries, unlimited, onBack, onToast, onUsed, onNoTries }
     if (!article) return onToast('Не вижу артикула в этом тексте');
     setLoading(true);
     try {
-      const r = await fetch(`${BACKEND}/api/tryon-by-link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', humanImg, wbLink: wbLink.trim() }) });
-      const d = await r.json();
-      if (d.success && d.resultUrl) { setResultImage(d.resultUrl); onUsed(); playReadySound(); haptic('medium'); }
+      const d = await tryOnJob('/api/tryon-by-link', { humanImg, wbLink: wbLink.trim() });
+      onUsed(d);
+      if (d.success && d.resultUrl) { setResultImage(d.resultUrl); playReadySound(); haptic('medium'); }
       else onToast(d.error || 'Не получилось. Попробуй другое фото');
-    } catch { onToast('Нет связи'); }
+    } catch { onToast('Не удалось получить ответ. Проверь историю примерок.'); }
     finally { setLoading(false); }
   };
 
@@ -1217,8 +1127,7 @@ function HistoryScreen({ onBack }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    fetch(`${BACKEND}/api/history`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }) })
-      .then(r => r.json()).then(d => { if (d.success) setItems(d.items || []); }).catch(() => {}).finally(() => setLoading(false));
+    postApi('/api/history').then(d => { if (d.success) setItems(d.items || []); }).catch(() => {}).finally(() => setLoading(false));
   }, []);
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
@@ -1254,13 +1163,12 @@ function FavoritesScreen({ onBack, onPick, onToast }) {
   const [cat, setCat] = useState('all');
   const load = useCallback((c) => {
     setLoading(true);
-    fetch(`${BACKEND}/api/favorites/list`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', category: c === 'personal' ? 'all' : c }) })
-      .then(r => r.json()).then(d => { if (d.success) setItems(d.items || []); }).catch(() => {}).finally(() => setLoading(false));
+    postApi('/api/favorites/list', { category: c === 'personal' ? 'all' : c }).then(d => { if (d.success) setItems(d.items || []); }).catch(() => {}).finally(() => setLoading(false));
   }, []);
   useEffect(() => { load(cat); }, [cat, load]);
   const unlike = async (productId) => {
     setItems(items.filter(x => x.id !== productId));
-    try { await fetch(`${BACKEND}/api/favorites/toggle`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', productId }) }); onToast('Убрано'); } catch {}
+    try { await postApi('/api/favorites/toggle', { productId }); onToast('Убрано'); } catch {}
   };
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
@@ -1299,8 +1207,7 @@ function AchievementsScreen({ onBack }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    fetch(`${BACKEND}/api/achievements`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }) })
-      .then(r => r.json()).then(d => { if (d.success) setItems(d.items || []); }).catch(() => {}).finally(() => setLoading(false));
+    postApi('/api/achievements').then(d => { if (d.success) setItems(d.items || []); }).catch(() => {}).finally(() => setLoading(false));
   }, []);
   const earned = items.filter(x => x.earned).length;
   return (
@@ -1331,8 +1238,8 @@ function LeaderboardScreen({ onBack, onPick, user, myRank }) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     Promise.all([
-      fetch(`${BACKEND}/api/top-products`).then(r => r.json()).catch(() => ({ items: [] })),
-      fetch(`${BACKEND}/api/leaderboard`).then(r => r.json()).catch(() => ({ items: [] })),
+      api(`/api/top-products`).then(r => r.body).catch(() => ({ items: [] })),
+      api(`/api/leaderboard`).then(r => r.body).catch(() => ({ items: [] })),
     ]).then(([p, u]) => { setProducts(p.items || []); setUsers(u.items || []); }).finally(() => setLoading(false));
   }, []);
   return (
@@ -1404,8 +1311,7 @@ function GiftScreen({ onBack, onToast, user }) {
   const create = async () => {
     setLoading(true);
     try {
-      const r = await fetch(`${BACKEND}/api/gift/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', tries: count }) });
-      const d = await r.json();
+      const d = await postApi('/api/gift/create', { tries: count });
       if (!d.invoiceLink) throw new Error(d.error || 'Ошибка');
       window.Telegram.WebApp.openInvoice(d.invoiceLink, (s) => {
         if (s === 'paid') {
@@ -1486,15 +1392,8 @@ function AdminScreen({ user, onBack, onToast, onCatalogRefreshed }) {
     onToast(`🔄 Пополняю…`);
     haptic('medium');
 
-    fetch(`${BACKEND}/api/admin/refresh-catalog`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', category }),
-    })
-      .then(async (r) => {
-        const txt = await r.text().catch(() => '');
-        let d = {};
-        try { d = JSON.parse(txt); } catch { d = { success: false, reason: `HTTP ${r.status}` }; }
+    postApi('/api/admin/refresh-catalog', { category })
+      .then((d) => {
         const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
         const result = { category, elapsed, ...d };
         setLast(result);
@@ -1623,14 +1522,8 @@ function AdminUserSubs({ onToast }) {
     setLoading(true);
     try {
       const [uRes, sRes] = await Promise.all([
-        fetch(`${BACKEND}/api/admin/users-list`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', query: q, limit: 50 }),
-        }).then(r => r.json()),
-        fetch(`${BACKEND}/api/admin/subscriptions/list`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-        }).then(r => r.json()),
+        postApi('/api/admin/users-list', { query: q, limit: 50 }),
+        postApi('/api/admin/subscriptions/list'),
       ]);
       if (uRes.success) setUsers(uRes.users || []);
       if (sRes.success) setSubs(sRes.items || []);
@@ -1644,11 +1537,7 @@ function AdminUserSubs({ onToast }) {
     setSelectedUser(u);
     setLoadingSub(true);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/user-sub/get`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', tgId: u.tg_id }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/user-sub/get', { tgId: u.tg_id });
       if (d.success) setUserSub(d.sub);
     } catch {}
     finally { setLoadingSub(false); }
@@ -1661,11 +1550,7 @@ function AdminUserSubs({ onToast }) {
     if (!confirm(`Выдать «${subId}» юзеру ${selectedUser.first_name || selectedUser.tg_id}?`)) return;
     setBusy(true);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/user-sub/grant`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', tgId: selectedUser.tg_id, subId }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/user-sub/grant', { tgId: selectedUser.tg_id, subId });
       if (d.success) { onToast('✅ Выдано'); refreshSub(); }
       else onToast(d.error || 'Ошибка');
     } catch { onToast('Ошибка сети'); }
@@ -1677,11 +1562,7 @@ function AdminUserSubs({ onToast }) {
     if (!confirm(`Забрать подписку у ${selectedUser.first_name || selectedUser.tg_id}?`)) return;
     setBusy(true);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/user-sub/revoke`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', tgId: selectedUser.tg_id }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/user-sub/revoke', { tgId: selectedUser.tg_id });
       if (d.success) { onToast('🗑 Забрано'); refreshSub(); }
       else onToast(d.error || 'Ошибка');
     } catch { onToast('Ошибка сети'); }
@@ -1692,11 +1573,7 @@ function AdminUserSubs({ onToast }) {
     if (!selectedUser) return;
     setBusy(true);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/user-sub/add-tries`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', tgId: selectedUser.tg_id, count }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/user-sub/add-tries', { tgId: selectedUser.tg_id, count });
       if (d.success) { onToast(count > 0 ? `+${count}` : `${count}`); refreshSub(); }
       else onToast(d.error || 'Ошибка');
     } catch { onToast('Ошибка сети'); }
@@ -1830,11 +1707,7 @@ function AdminSubscriptions({ onToast }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/subscriptions/list`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/subscriptions/list');
       if (d.success) setItems(d.items || []);
       else onToast(d.error || 'Ошибка загрузки');
     } catch { onToast('Ошибка сети'); }
@@ -1850,11 +1723,7 @@ function AdminSubscriptions({ onToast }) {
 
     setSaving(true);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/subscriptions/update`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', sub: editing }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/subscriptions/update', { sub: editing });
       if (d.success) {
         onToast('✅ Сохранено');
         setEditing(null);
@@ -1867,11 +1736,7 @@ function AdminSubscriptions({ onToast }) {
   const del = async (id) => {
     if (!confirm(`Удалить подписку «${id}»?\nЭто необратимо.`)) return;
     try {
-      const r = await fetch(`${BACKEND}/api/admin/subscriptions/delete`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', id }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/subscriptions/delete', { id });
       if (d.success) { onToast('🗑 Удалено'); load(); }
       else onToast(d.error || 'Ошибка');
     } catch { onToast('Ошибка сети'); }
@@ -1887,10 +1752,7 @@ function AdminSubscriptions({ onToast }) {
     const orders = newItems.map((x, i) => ({ id: x.id, sort_order: i }));
     setItems(newItems.map((x, i) => ({ ...x, sort_order: i })));
     try {
-      await fetch(`${BACKEND}/api/admin/subscriptions/reorder`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', orders }),
-      });
+      await postApi('/api/admin/subscriptions/reorder', { orders });
     } catch {}
   };
 
@@ -2105,10 +1967,7 @@ function AdminBanner({ onToast }) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-        // 🔗 Ссылка на конкретную вещь из соцсетей
-        const deepWb = (sp.match(/(?:^|_)p(\d{5,12})(?:_|$)/) || [])[1];
-        if (deepWb) fetch(`${BACKEND}/api/product-by-wb?wb=${deepWb}`).then(r => r.json()).then(pd => { if (pd.success && pd.item) setDeepItem(pd.item); }).catch(() => {});
-    fetch(`${BACKEND}/api/banner`).then(r => r.json()).then(d => {
+    api(`/api/banner`).then(r => r.body).then(d => {
       setBanner(d.banner || { title: 'Ограниченное предложение', subtitle: 'СЕКРЕТНАЯ подписка', sub_id: 'secret', bg_from: '#E91E63', bg_to: '#880E4F', emoji: '🎁', enabled: true });
     }).catch(() => {
       setBanner({ title: 'Ограниченное предложение', subtitle: 'СЕКРЕТНАЯ подписка', sub_id: 'secret', bg_from: '#E91E63', bg_to: '#880E4F', emoji: '🎁', enabled: true });
@@ -2118,11 +1977,7 @@ function AdminBanner({ onToast }) {
   const save = async () => {
     setSaving(true);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/banner/update`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', ...banner }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/banner/update', { ...banner });
       if (d.success) onToast('✅ Сохранено');
       else onToast(d.error || 'Ошибка');
     } catch { onToast('Ошибка сети'); }
@@ -2233,15 +2088,7 @@ function AdminCleanup({ onToast, onCatalogRefreshed }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/products/list`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          initData: window.Telegram?.WebApp?.initData || '',
-          category: filter === 'all' ? null : filter,
-        }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/products/list', { category: filter === 'all' ? null : filter });
       if (d.success) setItems(d.items || []);
       else onToast(d.error || 'Ошибка загрузки');
     } catch { onToast('Ошибка сети'); }
@@ -2253,12 +2100,7 @@ function AdminCleanup({ onToast, onCatalogRefreshed }) {
   const act = async (action, productId, wbId) => {
     setBusy(productId);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/products/action`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', action, productId, wbId }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/products/action', { action, productId, wbId });
       if (d.success) {
         onToast(d.message || '✅ Готово');
         haptic('medium');
@@ -2278,12 +2120,7 @@ function AdminCleanup({ onToast, onCatalogRefreshed }) {
     if (!newName || newName === item.name) return;
     setBusy(item.id);
     try {
-      const r = await fetch(`${BACKEND}/api/admin/products/rename`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', productId: item.id, newName }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/products/rename', { productId: item.id, newName });
       if (d.success) {
         setItems(prev => prev.map(x => x.id === item.id ? { ...x, name: d.name } : x));
         onToast('✏️ Переименовано');
@@ -2304,12 +2141,7 @@ function AdminCleanup({ onToast, onCatalogRefreshed }) {
     }
     setBusy('category');
     try {
-      const r = await fetch(`${BACKEND}/api/admin/products/clear-category`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', category: filter, mode }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/admin/products/clear-category', { category: filter, mode });
       if (d.success) {
         onToast(mode === 'delete' ? `🗑 Удалено: ${d.affected}` : `🙈 Скрыто: ${d.affected}`);
         load();
@@ -2423,7 +2255,7 @@ const ProfGroup = ({ title, children }) => (
 function ProfileScreen({
   user, myRank, referral, onToast,
   onOpenSubs, onOpenBuyTries, onOpenHistory, onOpenOwn, onOpenMulti, onOpenAchievements,
-  onOpenLeaderboard, onOpenFavorites, onOpenAdmin, onOpenReferrals, onOpenWheel,
+  onOpenLeaderboard, onOpenFavorites, onOpenAdmin, onOpenReferrals, onOpenClub,
 }) {
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoCode, setPromoCode] = useState('');
@@ -2432,16 +2264,11 @@ function ProfileScreen({
   const [ideaText, setIdeaText] = useState('');
   const [ideaLoading, setIdeaLoading] = useState(false);
 
-  const post = (path, body) => fetch(`${BACKEND}${path}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', ...body }),
-  }).then((r) => r.json());
-
   const redeemPromo = async () => {
     if (!promoCode.trim()) return;
     setPromoLoading(true);
     try {
-      const d = await post('/api/redeem-promo', { code: promoCode.trim() });
+      const d = await postApi('/api/redeem-promo', { code: promoCode.trim() });
       if (d.success) { onToast(d.unlimited ? '🎁 Безлимит!' : `🎁 +${d.tries}!`); setPromoOpen(false); setPromoCode(''); setTimeout(() => window.location.reload(), 1500); }
       else onToast(d.error || 'Ошибка');
     } catch { onToast('Ошибка'); } finally { setPromoLoading(false); }
@@ -2450,7 +2277,7 @@ function ProfileScreen({
     if (!ideaText.trim()) return;
     setIdeaLoading(true);
     try {
-      const d = await post('/api/idea', { text: ideaText.trim() });
+      const d = await postApi('/api/idea', { text: ideaText.trim() });
       if (d.success) { onToast('💡 Спасибо!'); setIdeaText(''); setIdeaOpen(false); } else onToast(d.error || 'Ошибка');
     } catch { onToast('Нет связи'); } finally { setIdeaLoading(false); }
   };
@@ -2471,20 +2298,10 @@ function ProfileScreen({
         </div>
       </div>
 
-      {/* Три счётчика */}
-      <div className="grid grid-cols-3 gap-2.5 mb-5">
-        <button onClick={() => { haptic('light'); onOpenBuyTries(); }} className="sr-tile" style={{ minHeight: 84 }}>
-          <span className="sr-small" style={{ fontSize: 11 }}>Примерки</span>
-          <span className="sr-num" style={{ fontSize: 26, lineHeight: 1 }}>👗 {user?.balance ?? 0}</span>
-        </button>
-        <button onClick={() => { haptic('light'); onOpenReferrals(); }} className="sr-tile" style={{ minHeight: 84 }}>
-          <span className="sr-small" style={{ fontSize: 11 }}>Бонусы</span>
-          <span className="sr-num" style={{ fontSize: 26, lineHeight: 1 }}>🪙 {referral?.bonus_balance ?? 0}</span>
-        </button>
-        <button onClick={() => { haptic('medium'); onOpenWheel(); }} className="sr-tile sr-tile-hot" style={{ minHeight: 84 }}>
-          <span className="sr-small" style={{ fontSize: 11, color: '#f6d9b0' }}>Колесо</span>
-          <span className="sr-num" style={{ fontSize: 26, lineHeight: 1 }}>🎡</span>
-        </button>
+      <div className="studio-shortcuts">
+        <button onClick={onOpenBuyTries}><StudioIcon name="hanger"/><b>{user?.balance ?? 0}</b>Примерки</button>
+        <button onClick={onOpenClub}><StudioIcon name="gift"/><b>{referral?.bonus_balance ?? '—'}</b>Бонусы</button>
+        <button onClick={onOpenReferrals}><StudioIcon name="friends"/><b>{invited ?? '—'}</b>Друзья</button>
       </div>
 
       <ProfGroup title="Примерки">
@@ -2494,7 +2311,7 @@ function ProfileScreen({
       </ProfGroup>
 
       <ProfGroup title="Бонусы и друзья">
-        <ProfRow icon="🎡" label="Колесо бонусов" hint="бесплатно" onClick={onOpenWheel} accent />
+        <ProfRow icon="🎁" label="Бонусный клуб" onClick={onOpenClub} accent />
         <ProfRow icon="👥" label="Мои приглашения" hint={invited != null ? String(invited) : undefined} onClick={onOpenReferrals} />
         <ProfRow icon="🏆" label="Достижения" onClick={onOpenAchievements} />
         <ProfRow icon="👑" label="Лидеры" onClick={onOpenLeaderboard} />
@@ -2542,7 +2359,7 @@ function SearchScreen({ onPick, likedIds, onLike }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const inputRef = useRef(null);
-  const abortRef = useRef(null);
+
 
   const hideKeyboard = () => { try { inputRef.current?.blur(); } catch {} haptic('light'); };
 
@@ -2552,22 +2369,20 @@ function SearchScreen({ onPick, likedIds, onLike }) {
     setLoading(true);
     setError(null);
 
+    const ctrl = new AbortController();
     const t = setTimeout(async () => {
-      if (abortRef.current) abortRef.current.abort();
-      const ctrl = new AbortController();
-      abortRef.current = ctrl;
       try {
-        const r = await fetch(`${BACKEND}/api/search?q=${encodeURIComponent(query)}&limit=60`, { signal: ctrl.signal });
+        const r = await api(`/api/search?q=${encodeURIComponent(query)}&limit=60`, { signal: ctrl.signal });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const d = await r.json();
+        const d = r.body;
         if (d.success) setResults(d.items || []);
         else setError(d.error || 'Ошибка поиска');
       } catch (e) {
         if (e.name !== 'AbortError') { setError('Не удалось найти'); setResults([]); }
-      } finally { setLoading(false); }
+      } finally { if (!ctrl.signal.aborted) setLoading(false); }
     }, 300);
 
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); ctrl.abort(); };
   }, [q]);
 
   return (
@@ -2632,8 +2447,8 @@ function StyleTestScreen({ onBack, onPick }) {
       newAnswers.forEach(c => counts[c] = (counts[c] || 0) + 1);
       const topCat = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
       setLoading(true);
-      fetch(`${BACKEND}/api/catalog?category=${encodeURIComponent(topCat)}&limit=12`)
-        .then(r => r.json())
+      api(`/api/catalog?category=${encodeURIComponent(topCat)}&limit=12`)
+        .then(r => r.body)
         .then(d => setProducts(d.success ? d.items : []))
         .catch(() => {})
         .finally(() => setLoading(false));
@@ -2684,58 +2499,28 @@ function StyleTestScreen({ onBack, onPick }) {
 
 // ============ КАТАЛОГ ============
 function CatalogTop({
-  backend, categories, category, setCategory, referral, banner, hasActiveSub,
-  onOpenWheel, onOpenOwn, onOpenReferrals, onOpenSubs,
+  category, setCategory, referral, banner, hasActiveSub,
+  onOpenClub, onOpenOwn, onOpenReferrals, onOpenSubs,
 }) {
-  const [wheel, setWheel] = useState(null);
-  useEffect(() => { let off = false; getWheelStatus(backend).then((d) => { if (!off) setWheel(d); }); return () => { off = true; }; }, [backend]);
-
-  const N = referral?.first_n ?? 5;
-  const confirmed = referral?.confirmed ?? referral?.referralCount ?? 0;
-  const bonus = referral?.bonus_balance ?? 0;
-  const freeSpin = !!wheel?.free_available;
-
   return (
-    <div className="sr-font">
-      {/* Заголовок + бонусы */}
-      <div className="flex items-end justify-between mb-4">
-        <div>
-          <div className="xmas-eyebrow mb-1 font-btn">Коллекция</div>
-          <h1 className="xmas-title font-btn text-3xl font-bold">Гардероб</h1>
-        </div>
+    <div>
+      <div className="studio-heading">
+        <h1 className="studio-title">Гардероб</h1>
         {referral && (
-          <button onClick={() => { haptic('light'); onOpenReferrals(); }} className="sr-chip" style={{ padding: '7px 12px' }} aria-label="Мои бонусы">
-            <span>🪙</span><span className="sr-num" style={{ fontSize: 14, color: '#F7E2A6' }}>{bonus}</span>
+          <button onClick={onOpenClub} className="studio-credit" aria-label={`Бонусный баланс ${referral.bonus_balance}`}>
+            <StudioIcon name="spark" size={17}/>{referral.bonus_balance}
           </button>
         )}
       </div>
-
-      {/* Три плитки быстрых действий */}
-      <div className="grid grid-cols-3 gap-2.5 mb-4">
-        <button onClick={() => { haptic('medium'); onOpenWheel(); }} className="sr-tile sr-tile-hot">
-          {freeSpin && <span className="sr-tile-badge">Бесплатно</span>}
-          <span style={{ fontSize: 24, lineHeight: 1 }}>🎡</span>
-          <span>
-            <span className="sr-h2 block" style={{ fontSize: 14, color: '#FFF4CF' }}>Колесо</span>
-            <span className="sr-small block" style={{ color: '#f6d9b0', fontSize: 11 }}>{freeSpin ? 'Спин готов!' : 'До 50 бонусов'}</span>
-          </span>
+      <div className="studio-shortcuts">
+        <button onClick={() => { haptic(); onOpenClub(); }}>
+          <StudioIcon name="gift" size={25}/><b>Бонусы</b>Каждый день
         </button>
-
-        <button onClick={() => { haptic('medium'); onOpenOwn(); }} className="sr-tile">
-          <span style={{ fontSize: 24, lineHeight: 1 }}>✨</span>
-          <span>
-            <span className="sr-h2 block" style={{ fontSize: 14 }}>Вещь мечты</span>
-            <span className="sr-small block" style={{ fontSize: 11 }}>Ссылка с WB</span>
-          </span>
+        <button onClick={() => { haptic(); onOpenOwn(); }}>
+          <StudioIcon name="bag" size={25}/><b>По ссылке</b>Wildberries
         </button>
-
-        <button onClick={() => { haptic('medium'); onOpenReferrals(); }} className="sr-tile">
-          <span style={{ fontSize: 24, lineHeight: 1 }}>👥</span>
-          <span className="w-full">
-            <span className="sr-h2 block" style={{ fontSize: 14 }}>Друзья</span>
-            <span className="sr-small block mb-1" style={{ fontSize: 11 }}>{Math.min(confirmed, N)}/{N} засчитано</span>
-            <span className="sr-bar block"><i style={{ width: `${Math.min(100, (confirmed / N) * 100)}%` }} /></span>
-          </span>
+        <button onClick={() => { haptic(); onOpenReferrals(); }}>
+          <StudioIcon name="friends" size={25}/><b>Друзья</b>Приглашения
         </button>
       </div>
 
@@ -2757,60 +2542,20 @@ function CatalogTop({
         </button>
       )}
 
-      {/* Категории */}
-      <div className="relative -mx-5 mb-5">
-        <div className="flex gap-2 overflow-x-auto no-scrollbar px-5 py-2 -my-2" style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
-          {categories.map((c) => (
-            <button key={c.key} onClick={() => { haptic('light'); setCategory(c.key); }} className={`shrink-0 whitespace-nowrap text-xs px-3.5 py-2 rounded-full border flex items-center gap-1.5 transition-all font-btn ${category === c.key ? 'bg-accent text-bg border-accent font-bold' : 'xmas-chip text-muted2'}`}>
-              <span>{c.emoji}</span>{c.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <nav className="studio-categories no-scrollbar" aria-label="Категории одежды">
+        {CATEGORIES.map(c => (
+          <button key={c.key} aria-pressed={category === c.key} onClick={(event) => {
+            haptic();
+            setCategory(c.key);
+            event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }}>{c.label}</button>
+        ))}
+      </nav>
     </div>
   );
 }
 
-// Всплывающее напоминание: «Бесплатный спин ждёт!». Показывается один раз за сессию на главной.
-// 
-let shownThisSession = false;
-
-function WheelNudge({ backend, user, visible, onOpen }) {
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    if (!user?.tg_id || shownThisSession) return;
-    let cancelled = false, hideT;
-    const t = setTimeout(async () => {
-      const st = await getWheelStatus(backend);
-      if (cancelled || !st?.free_available) return;
-      shownThisSession = true;
-      setShow(true);
-      try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch {}
-      hideT = setTimeout(() => setShow(false), 10000);
-    }, 2500);
-    return () => { cancelled = true; clearTimeout(t); clearTimeout(hideT); };
-  }, [backend, user?.tg_id]);
-
-  if (!show || !visible) return null;
-  return (
-    <div className="sr-nudge" role="status">
-      <div className="sr-nudge-ico">🎡</div>
-      <div className="flex-1 min-w-0">
-        <div className="sr-h2" style={{ fontSize: 15 }}>Бесплатный спин ждёт!</div>
-        <div className="sr-small" style={{ color: '#f1d9a8' }}>Крути колесо — выигрывай бонусы</div>
-      </div>
-      <button
-        onClick={() => { setShow(false); try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('medium'); } catch {} onOpen(); }}
-        className="sr-btn sr-btn-gold sr-btn-sm" style={{ width: 'auto', padding: '10px 16px' }}>
-        Крутить
-      </button>
-      <button onClick={() => setShow(false)} aria-label="Закрыть" className="sr-small" style={{ padding: '4px 6px', fontSize: 16, color: '#f1d9a8' }}>✕</button>
-    </div>
-  );
-}
-
-function CatalogInvite() {
+function CatalogInvite({ link }) {
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const inputRef = useRef(null);
@@ -2820,7 +2565,6 @@ function CatalogInvite() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     panelRef.current?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   }, [open]);
-  const link = `https://t.me/${BOT_USERNAME}/app`;
   const message = 'Давай подберём образ вместе! В Style Room можно примерять одежду с Wildberries на своём фото.';
   const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(message)}`;
 
@@ -2871,18 +2615,22 @@ function CatalogInvite() {
   );
 }
 
-function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenSubs, banner, shareRef, hasActiveSub, onOpenOwn, referral, onOpenReferrals, onOpenWheel }) {
+function CatalogScreen({ catalog, loading, error, retry, category, setCategory, onPick, likedIds, onLike, onOpenSubs, banner, inviteLink, hasActiveSub, onOpenOwn, referral, onOpenReferrals, onOpenClub }) {
   return (
-    <main className="px-5 pt-5 pb-24 animate-fade-in">
+    <main className="studio-page studio-catalog animate-fade-in">
       <CatalogTop
-        backend={BACKEND} categories={CATEGORIES} category={category} setCategory={setCategory}
+        category={category} setCategory={setCategory}
         referral={referral} banner={banner} hasActiveSub={hasActiveSub}
-        onOpenWheel={onOpenWheel} onOpenOwn={onOpenOwn} onOpenReferrals={onOpenReferrals} onOpenSubs={onOpenSubs}
+        onOpenClub={onOpenClub} onOpenOwn={onOpenOwn} onOpenReferrals={onOpenReferrals} onOpenSubs={onOpenSubs}
       />
 
-      <CatalogInvite />
       {loading ? (
         <div className="grid grid-cols-2 gap-3">{Array.from({length: 6}).map((_,i)=><div key={i} className="aspect-[3/4] shimmer rounded-2xl" />)}</div>
+      ) : error ? (
+        <div className="club-panel text-center" role="alert">
+          <p>Не удалось загрузить каталог.</p>
+          <button onClick={retry} className="club-action">Попробовать ещё раз</button>
+        </div>
       ) : catalog.length === 0 ? (
         <EmptyState emoji="🛍" title={category === 'personal' ? 'Пока нечего показать' : 'Каталог пуст'}
           text={category === 'personal' ? 'Посмотри несколько товаров — мы подберём похожие' : 'Заходи чуть позже'} />
@@ -2891,7 +2639,7 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
           {catalog.map(item => <ProductCard key={item.id} item={item} onPick={onPick} liked={likedIds.has(item.id)} onLike={onLike} />)}
         </div>
       )}
-      <button onClick={shareRef} className="sr-btn sr-btn-ghost mt-8">👥 Поделиться с подругой</button>
+      <CatalogInvite link={inviteLink} />
     </main>
   );
 }
@@ -2906,10 +2654,14 @@ export default function App() {
   const [showPersonalization, setShowPersonalization] = useState(false);
   const [oneTimeMsg, setOneTimeMsg] = useState(null);
   const [tab, setTab] = useState('catalog');
-const [screen, setScreen] = useState(null);
-const [promoModal, setPromoModal] = useState(false);
-const [previousTab, setPreviousTab] = useState('catalog');
+  const [screen, setScreen] = useState(null);
+  const [promoModal, setPromoModal] = useState(false);
+  const [previousTab, setPreviousTab] = useState('catalog');
   const [catalog, setCatalog] = useState([]);
+  const [catalogError, setCatalogError] = useState(false);
+  const [startupError, setStartupError] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => { window.scrollTo(0, 0); }, [screen, tab]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState('personal');
   const [selected, setSelected] = useState(null);
@@ -2930,87 +2682,78 @@ const fileRef = useRef(null);
 
   const seed = useMemo(() => Math.random().toString(36).slice(2, 10), []);
 
-  const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2500); };
+  const showToast = useCallback((m) => { setToast(m); setTimeout(() => setToast(''), 3000); }, []);
 
   // 👥 Реферальная система
   const [referral, setReferral] = useState(null);      // сводка: счётчики, прогресс, ссылка
-  const [refReward, setRefReward] = useState(null);    // данные для модалки рубежа
-  const shownRewardIds = useRef(new Set());            // чтобы не показывать одну награду дважды
+  const shownRewardIds = useRef(new Set());
+  const exchangeId = useRef(null);
+  const applyClubBalance = useCallback((data) => {
+    setReferral(previous => ({
+      ...previous, bonus_balance: data.balance, bonus_available: data.available,
+      bonus_held: data.held, bonus_held_next_unlock: data.nextUnlock,
+    }));
+  }, []);
+  const applyTries = useCallback(balance => setUser(u => u && { ...u, balance }), []);
 
-    const applyReferral = useCallback((info) => {
+  const applyReferral = useCallback((info) => {
     if (!info) return;
     setReferral(info);
     if (typeof info.balance === 'number') setUser(u => (u ? { ...u, balance: info.balance } : u));
-    // готовые тексты приходят с сервера: unseen (друзья: kind 'friend' | 'gift') и unseen_events (покупки друзей)
     const freshFriends = (info.unseen || []).filter(x => !shownRewardIds.current.has('f' + x.id));
     const freshEvents = (info.unseen_events || []).filter(x => !shownRewardIds.current.has('e' + x.id));
     if (!freshFriends.length && !freshEvents.length) return;
     freshFriends.forEach(x => shownRewardIds.current.add('f' + x.id));
     freshEvents.forEach(x => shownRewardIds.current.add('e' + x.id));
-    const gift = freshFriends.find(x => x.kind === 'gift');
-    if (gift) {                                        // 5-й друг: модалка
-      setRefReward({ text: gift.text });
-      try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch {}
-    }
-    const toasts = [...freshFriends.filter(x => x.kind !== 'gift'), ...freshEvents].map(x => x.text);
-    if (toasts.length) {                               // 1–4-й друг, 6+-й друг, покупки друзей: toast
+    const toasts = [...freshFriends, ...freshEvents].map(x => x.text).filter(Boolean);
+    if (toasts.length) {
       setToast(toasts[toasts.length - 1]);
       setTimeout(() => setToast(''), 4500);
     }
-    fetch(`${BACKEND}/api/referral/seen`, {            // отмечаем показанными
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', ids: freshFriends.map(x => x.id), event_ids: freshEvents.map(x => x.id) }),
-    }).catch(() => {});
+    postApi('/api/referral/seen', { ids: freshFriends.map(x => x.id), event_ids: freshEvents.map(x => x.id) }).catch(() => {});
   }, []);
   
   useEffect(() => {
-    if (!user?.tg_id) return;                          // гость без initData — рефералку не грузим
-    const load = () => fetch(`${BACKEND}/api/referral/info`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-    }).then(r => r.json()).then(d => { if (d.success) applyReferral(d); }).catch(() => {});
+    if (!user?.tg_id) return;
+    const load = () => postApi('/api/referral/info').then(d => { if (d.success) applyReferral(d); }).catch(() => {});
+    if (!referral?.link) load();
     const t = setInterval(load, 60000);
     const onVis = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onVis);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
-  }, [user?.tg_id, applyReferral]);
-  const openScreen = (name) => {
-  setPreviousTab(tab);
-  setScreen(name);
-};
-
-const closeScreen = () => {
-  setScreen(null);
-  setTab(previousTab);
-};
+  }, [user?.tg_id, applyReferral, referral?.link]);
+  const closeScreen = () => {
+    setScreen(null);
+    setTab(previousTab);
+  };
 
   useEffect(() => {
-    fetch(`${BACKEND}/api/settings`).then(r => r.json()).then(d => { if (d.maintenance) setMaintenance({ on: true, text: d.maintenance_text || '' }); }).catch(() => {});
-    const t = setInterval(() => { fetch(`${BACKEND}/api/settings`).then(r => r.json()).then(d => setMaintenance({ on: d.maintenance, text: d.maintenance_text || '' })).catch(() => {}); }, 60000);
+    api(`/api/settings`).then(r => r.body).then(d => { if (d.maintenance) setMaintenance({ on: true, text: d.maintenance_text || '' }); }).catch(() => {});
+    const t = setInterval(() => { api(`/api/settings`).then(r => r.body).then(d => setMaintenance({ on: d.maintenance, text: d.maintenance_text || '' })).catch(() => {}); }, 60000);
     return () => clearInterval(t);
   }, []);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor?.('#14100e'); tg.setBackgroundColor?.('#14100e'); tg.disableVerticalSwipes?.(); }
-    const initData = tg?.initData || '';
-    fetch(`${BACKEND}/api/auth`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData, refCode: tg?.initDataUnsafe?.start_param }),
-    }).then(r => r.json()).then(d => {
-      if (d.success) {
+    for (const [action, arg] of [
+      ['setHeaderColor', '#041A12'], ['setBackgroundColor', '#041A12'], ['setBottomBarColor', '#041A12'],
+      ['ready'], ['expand'], ['disableVerticalSwipes'],
+    ]) {
+      try { tg?.[action]?.(arg); } catch { /* Older clients may lack a cosmetic method. */ }
+    }
+    const controller = new AbortController();
+    postApi('/api/auth', { refCode: tg?.initDataUnsafe?.start_param }, controller.signal).then(d => {
+      if (d.success && d.user?.tg_id) {
         setUser(d.user);
         if (d.referral) applyReferral(d.referral);
         if (d.is_new_user && d.first_free_tries > 0) { setWelcomeBonus(`🎁 +${d.first_free_tries} бесплатная примерка!`); setTimeout(() => setWelcomeBonus(null), 4500); }
                 // 🎁 Обработка подарочной ссылки
         const sp = tg?.initDataUnsafe?.start_param || '';
+        // 🔗 Ссылка на конкретную вещь из соцсетей
+        const deepWb = (sp.match(/(?:^|_)p(\d{5,12})(?:_|$)/) || [])[1];
+        if (deepWb) api(`/api/product-by-wb?wb=${deepWb}`).then(r => r.body).then(pd => { if (pd.success && pd.item) setDeepItem(pd.item); }).catch(() => {});
         if (sp.startsWith('gift_')) {
-          fetch(`${BACKEND}/api/gift/claim`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ initData, giftCode: sp.replace('gift_', '') }),
-          })
-            .then(r => r.json())
+          postApi('/api/gift/claim', { giftCode: sp.replace('gift_', '') })
             .then(gd => {
               if (gd.success) {
                 setUser(u => u ? { ...u, balance: (u.balance || 0) + gd.tries } : u);
@@ -3023,30 +2766,31 @@ const closeScreen = () => {
             })
             .catch(() => {});
         }
-        fetch(`${BACKEND}/api/banner`).then(r => r.json()).then(b => { if (b.success && b.banner) setBanner(b.banner); }).catch(() => {});
-        fetch(`${BACKEND}/api/subscriptions`).then(r => r.json()).then(s => { if (s.success && s.items) setSubs(s.items); }).catch(() => {});
+        api(`/api/banner`).then(r => r.body).then(b => { if (b.success && b.banner) setBanner(b.banner); }).catch(() => {});
+        api(`/api/subscriptions`).then(r => r.body).then(s => { if (s.success && s.items) setSubs(s.items); }).catch(() => {});
         if (d.one_time_message) setOneTimeMsg(d.one_time_message);
         if (!d.user.onboarded && localStorage.getItem('gf_onboarded') !== '1') setShowOnboarding(true);
         else if (!d.user.personalized && !/(?:^|_)p\d{5,12}(?:_|$)/.test(sp)) setShowPersonalization(true); // у пришедших по ссылке на вещь тест не мешает
-      } else setUser({ tg_id: 0, first_name: 'Гость', username: '—', photo_url: '', balance: 0, own_tries: 0, onboarded: true, personalized: true, streak_days: 0, is_admin: false });
-    }).catch(() => setUser({ tg_id: 0, first_name: 'Гость', username: '—', photo_url: '', balance: 0, own_tries: 0, onboarded: true, personalized: true, streak_days: 0, is_admin: false }));
-  }, []);
+      } else setStartupError(d.error || 'Не удалось войти в Style Room.');
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      setStartupError(!tg?.Serverless?.call || error.type === 'UNAUTHORIZED'
+        ? 'Открой Style Room в обновлённом Telegram.'
+        : 'Не удалось подключиться. Проверь интернет и попробуй ещё раз.');
+    });
+    return () => controller.abort();
+  }, [retry, applyReferral]);
 
   useEffect(() => {
     if (!user?.tg_id) return;
-    fetch(`${BACKEND}/api/favorites/list`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }) })
-      .then(r => r.json()).then(d => { if (d.success && d.items) setLikedIds(new Set(d.items.map(x => x.id))); }).catch(() => {});
+    postApi('/api/favorites/list').then(d => { if (d.success && d.items) setLikedIds(new Set(d.items.map(x => x.id))); }).catch(() => {});
   }, [user?.tg_id]);
 
     useEffect(() => {
     if (!user?.tg_id) return;
     setMySubLoaded(false);
     const loadSub = () => {
-      fetch(`${BACKEND}/api/my-subscription`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-      })
-        .then(r => r.json())
+      postApi('/api/my-subscription')
         .then(d => { if (d.success) setMySub(d.subscription); })
         .catch(() => {})
         .finally(() => setMySubLoaded(true));
@@ -3058,8 +2802,7 @@ const closeScreen = () => {
   
     useEffect(() => {
     if (!user?.tg_id) return;
-    fetch(`${BACKEND}/api/my-rank`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }) })
-      .then(r => r.json()).then(d => { if (d.success) setMyRank(d); }).catch(() => {});
+    postApi('/api/my-rank').then(d => { if (d.success) setMyRank(d); }).catch(() => {});
   }, [user?.tg_id]);
 
   const buySubscription = async (subId) => {
@@ -3070,11 +2813,7 @@ const closeScreen = () => {
     const subData = subs.find(s => s.id === subId);
 
     try {
-      const r = await fetch(`${BACKEND}/api/create-invoice`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tgId: user.tg_id, productType: `sub_${subId}` })
-      });
-      const d = await r.json();
+      const d = await postApi('/api/create-invoice', { productType: `sub_${subId}` });
       if (!d.invoiceLink) throw new Error(d.error);
 
       window.Telegram.WebApp.openInvoice(d.invoiceLink, async (s) => {
@@ -3085,11 +2824,7 @@ const closeScreen = () => {
           for (let i = 0; i < 5; i++) {
             await new Promise(r => setTimeout(r, 1000));
             try {
-              const mr = await fetch(`${BACKEND}/api/my-subscription`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-              });
-              const md = await mr.json();
+              const md = await postApi('/api/my-subscription');
               if (md.success && md.subscription && md.subscription.id === subId) {
                 newSub = md.subscription;
                 break;
@@ -3113,6 +2848,9 @@ const closeScreen = () => {
                               // Если купили secret — помечаем как купленный
           if (subId === 'secret') {
             setUser(u => u ? { ...u, secret_bought: true } : u);
+            postApi('/api/auth').then(d => {
+              if (d.success && d.user) setUser(d.user);
+            }).catch(() => {});
           }
         }   // ← закрываем if (s === 'paid')
       });   // ← закрываем колбэк openInvoice
@@ -3123,12 +2861,7 @@ const closeScreen = () => {
     haptic('medium');
     if (!user?.tg_id) return showToast('Откройте в Telegram');
     try {
-      const r = await fetch(`${BACKEND}/api/create-invoice`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tgId: user.tg_id, productType: 'custom_tries', tries: count }),
-      });
-      const d = await r.json();
+      const d = await postApi('/api/create-invoice', { productType: 'custom_tries', tries: count });
       if (!d.invoiceLink) throw new Error(d.error || 'Ошибка');
       window.Telegram.WebApp.openInvoice(d.invoiceLink, (s) => {
         if (s === 'paid') {
@@ -3143,8 +2876,7 @@ const closeScreen = () => {
     haptic('medium');
     if (!user?.tg_id) return showToast('Откройте в Telegram');
     try {
-      const r = await fetch(`${BACKEND}/api/create-invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tgId: user.tg_id, productType: 'custom_own_tries', ownTries: count }) });
-      const d = await r.json();
+      const d = await postApi('/api/create-invoice', { productType: 'custom_own_tries', ownTries: count });
       if (!d.invoiceLink) throw new Error(d.error);
       window.Telegram.WebApp.openInvoice(d.invoiceLink, (s) => { if (s === 'paid') { showToast('Зачислено ✨'); setTimeout(() => window.location.reload(), 1500); } });
     } catch { showToast('Ошибка'); }
@@ -3152,80 +2884,44 @@ const closeScreen = () => {
 
   const hasTries = () => (user?.balance || 0) > 0 || (mySub?.tries_left || 0) > 0 || (user?.unlimited_until && new Date(user.unlimited_until) > new Date());
 
-  const runTryOn = async () => {
-  if (!selected) return showToast('Выберите товар');
-  if (!humanImg) return showToast('Загрузите фото');
-  if (!hasTries()) return setPromoModal(true);
-  haptic('medium');
-  setTab('loading');
-
-  const attempt = async (tryNum) => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 90000); // 90 сек
-    try {
-      const r = await fetch(`${BACKEND}/api/tryon`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', humanImg, garmentUrl: selected.image_url, itemId: selected.id, category: selected.category }),
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-      const d = await r.json();
-      return d;
-    } catch (e) {
-      clearTimeout(timeoutId);
-      if (e.name === 'AbortError') throw new Error('timeout');
-      throw e;
+  const updateTryBalance = (data) => {
+    if (Number.isFinite(data.balance)) {
+      setUser(u => ({ ...u, balance: data.balance, unlimited_until: data.unlimited_until ?? u.unlimited_until }));
+    }
+    if (Number.isFinite(data.sub_tries_left)) {
+      setMySub(sub => sub ? { ...sub, tries_left: data.sub_tries_left } : sub);
     }
   };
 
-  try {
-    let d = await attempt(1);
-    if (!d.success && /timeout/i.test(d.error || '')) {
-      showToast('⏳ Генерация дольше обычного, пробую ещё раз…');
-      d = await attempt(2);
-    }
-        if (d.success && d.resultUrl) {
-      setResultImage(d.resultUrl);
-      // Обновляем баланс и подписку из бэка
-      if (mySub && mySub.tries_left > 0) {
-        setMySub(s => s ? { ...s, tries_left: Math.max(0, s.tries_left - 1) } : s);
+  const runTryOn = async () => {
+    if (!selected) return showToast('Выберите товар');
+    if (!humanImg) return showToast('Загрузите фото');
+    if (!hasTries()) return setPromoModal(true);
+    haptic('medium');
+    setTab('loading');
+    try {
+      const d = await tryOnJob('/api/tryon', { humanImg, itemId: selected.id });
+      updateTryBalance(d);
+      if (d.success && d.resultUrl) {
+        setResultImage(d.resultUrl);
+        setTab('result');
+        playReadySound();
+        haptic('medium');
       } else {
-        setUser(u => u ? { ...u, balance: Math.max(0, (u.balance || 0) - 1) } : u);
+        showToast(d.error || 'Не получилось. Попробуй другое фото');
+        setTab('upload');
       }
-      setTab('result');
-      playReadySound();
-      haptic('medium');
-    } else {
-      showToast(d.error || 'Не получилось. Попробуй другое фото');
+    } catch {
+      showToast('Не удалось получить ответ. Проверь историю примерок.');
       setTab('catalog');
     }
-  } catch (e) {
-    if (e.message === 'timeout') {
-      showToast('⏱ Генерация занимает слишком много времени. Попробуй позже');
-    } else {
-      showToast('Нет связи');
-    }
-    setTab('catalog');
-  }
-};
+  };
 
   const resetTryOn = () => { setTab('catalog'); setSelected(null); setResultImage(null); setHumanImg(''); };
 
   const shareRef = () => {
     haptic('medium');
-    const refLink = referral?.link || makeRefLink(user?.tg_id);
-    const text = 'Зацени — можно примерять одежду прямо на себя ✨';
-    const url = `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent(text)}`;
-    window.Telegram?.WebApp?.openTelegramLink?.(url) || window.open(url, '_blank');
-  };
-
-  // 👥 «Пригласить друга» с баннера: копируем ссылку + haptic
-  const inviteCopy = async () => {
-    haptic('medium');
-    const ok = await copyText(referral?.link || makeRefLink(user?.tg_id));
-    try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred(ok ? 'success' : 'error'); } catch {}
-    showToast(ok ? '🔗 Ссылка скопирована — отправь подруге' : 'Не удалось скопировать');
+    shareLink(referral?.link || makeRefLink(user?.tg_id));
   };
 
   const finishOnboarding = () => {
@@ -3233,7 +2929,7 @@ const closeScreen = () => {
     try { const tg = window.Telegram?.WebApp; if (tg?.initDataUnsafe?.user?.allows_write_to_pm !== true) tg?.requestWriteAccess?.(); } catch {}
     localStorage.setItem('gf_onboarded', '1');
     setShowOnboarding(false);
-    fetch(`${BACKEND}/api/onboarded`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }) }).catch(() => {});
+    postApi('/api/onboarded').catch(() => {});
   };
 
   const finishPersonalization = () => {
@@ -3250,6 +2946,7 @@ const closeScreen = () => {
     const token = ++catalogReqRef.current;
     const cache = catalogCacheRef.current;
     const hit = cache.get(cat);
+    setCatalogError(false);
 
     // свежий кеш (до 3 минут) — показываем сразу, без запроса
     if (!force && hit && Date.now() - hit.at < 3 * 60 * 1000) {
@@ -3259,26 +2956,25 @@ const closeScreen = () => {
 
     setLoading(true);
     try {
-      const initData = window.Telegram?.WebApp?.initData || '';
       const FIRST = 40; // первая порция — маленькая, чтобы карточки появились быстро
-      let url = `${BACKEND}/api/catalog?category=${encodeURIComponent(cat)}&limit=${FIRST}&seed=${seed}`;
-      let headers = {};
+      let url = `/api/catalog?category=${encodeURIComponent(cat)}&limit=${FIRST}&seed=${seed}`;
       if (cat === 'personal') {
-        url = `${BACKEND}/api/catalog-personal?limit=${FIRST}`;
-        headers = { 'x-init-data': initData };
+        url = `/api/catalog-personal?limit=${FIRST}`;
       }
-      const r = await fetch(url, { headers });
-      const d = await r.json();
+      const r = await api(url);
+      const d = r.body;
       if (token !== catalogReqRef.current) return; // пока грузили, выбрали другой раздел
-      const first = d.items || [];
+      if (!r.ok || !Array.isArray(d.items)) throw new Error('Invalid catalog');
+      const first = d.items;
       setCatalog(first);
       setLoading(false);
       cache.set(cat, { items: first, at: Date.now() });
 
       // остальное подгружаем тихо в фоне и дописываем в конец списка
       if (cat !== 'personal' && first.length >= FIRST) {
-        const r2 = await fetch(`${BACKEND}/api/catalog?category=${encodeURIComponent(cat)}&limit=60&offset=${FIRST}&seed=${seed}`);
-        const d2 = await r2.json();
+        const r2 = await api(`/api/catalog?category=${encodeURIComponent(cat)}&limit=60&offset=${FIRST}&seed=${seed}`).catch(() => null);
+        if (!r2?.ok) return;
+        const d2 = r2.body;
         if (token !== catalogReqRef.current) return;
         const more = d2.items || [];
         if (more.length) {
@@ -3288,7 +2984,7 @@ const closeScreen = () => {
         }
       }
     } catch {
-      if (token === catalogReqRef.current) { setCatalog([]); setLoading(false); }
+      if (token === catalogReqRef.current) { setCatalog(hit?.items || []); setLoading(false); setCatalogError(!hit); }
     }
   }, [seed]);
 
@@ -3303,13 +2999,14 @@ const closeScreen = () => {
   }, [deepItem, user?.tg_id]);
 
   const handleProductPick = (item) => {
+    setScreen(null);
     if (!hasTries()) setPromoModal(true);
     haptic('light');
     setSelected(item);
     setResultImage(null);
     setHumanImg('');
     setTab('upload');
-    fetch(`${BACKEND}/api/view`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', productId: item.id, category: item.category }) }).catch(() => {});
+    postApi('/api/view', { productId: item.id, category: item.category }).catch(() => {});
   };
 
   const toggleLike = async (productId) => {
@@ -3320,7 +3017,7 @@ const closeScreen = () => {
       return s;
     });
     try {
-      await fetch(`${BACKEND}/api/favorites/toggle`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', productId }) });
+      await postApi('/api/favorites/toggle', { productId });
     } catch {}
   };
 
@@ -3328,12 +3025,24 @@ const closeScreen = () => {
     const f = e.target.files?.[0]; if (!f) return;
     try {
       showToast('Обрабатываю фото…');
-      const compressed = await compressImage(f, 720, 0.7);
+      const compressed = await compressImage(f);
       setHumanImg(compressed);
       showToast('Фото загружено ✓');
-    } catch { showToast('Ошибка'); }
+    } catch { showToast('Не удалось прочитать фото. Выбери другое.'); }
   };
   
+  if (startupError) return (
+    <main className="studio-page club min-h-screen flex flex-col justify-center text-center">
+      <section role="alert" className="club-panel">
+        <h1 className="studio-title">Style Room</h1>
+        <p>{startupError}</p>
+        <button className="club-action" onClick={() => { setStartupError(''); setRetry(n => n + 1); }}>
+          Попробовать ещё раз
+        </button>
+        <a className="club-link justify-center" href={`https://t.me/${BOT_USERNAME}/app`}>Открыть в Telegram</a>
+      </section>
+    </main>
+  );
   if (!user) return <SplashScreen />;
   if (maintenance.on && !user.is_admin) return <MaintenanceScreen text={maintenance.text} />;
   if (showOnboarding) return <Onboarding onDone={finishOnboarding} />;
@@ -3341,16 +3050,16 @@ const closeScreen = () => {
 
   const isTryOn = tab === 'upload' || tab === 'loading' || tab === 'result';
 
-  const nav = <BottomNav active={tab} onChange={(k) => {
-  setScreen(null);
-  setTab(k);
-  if (k === 'subs') openScreen('subs');
-}} />;
+  const nav = <BottomNav active={tab} onChange={(key) => {
+    if (key === 'subs' && tab !== 'subs') setPreviousTab(tab);
+    setScreen(key === 'subs' ? 'subs' : null);
+    setTab(key);
+  }} />;
 
-    const promoEl = promoModal && <PromoModal backend={BACKEND} onClose={() => setPromoModal(false)}
+  const promoEl = promoModal && <PromoModal onClose={() => setPromoModal(false)}
     onOpenSubs={() => { setPromoModal(false); setPreviousTab(tab); setScreen('subs'); setTab('subs'); }}
     onInvite={() => { setPromoModal(false); shareRef(); }}
-    onOpenWheel={() => { setPromoModal(false); setScreen('wheel'); }}
+    onOpenClub={() => { setPromoModal(false); setScreen('club'); }}
     onSuccess={(d) => {
         setUser(u => ({ ...u, balance: (u.balance || 0) + d.tries, unlimited_until: d.unlimited ? new Date(Date.now() + 86400000).toISOString() : u.unlimited_until }));
         setPromoModal(false);
@@ -3358,26 +3067,24 @@ const closeScreen = () => {
       }} />;
   if (screen === 'subs') return <><Suspense fallback={null}><SubscriptionsXmas onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} onOpenGift={() => setScreen('gift')} onOpenInvite={shareRef} /></Suspense>{nav}</>;
   if (screen === 'buyTries') return <><BuyTriesScreen onBack={() => setScreen(null)} onBuy={buyTries} user={user} />{nav}</>;
-  if (screen === 'wheel') return <>
-    <WheelScreen backend={BACKEND} user={user} onBack={() => setScreen(null)} onToast={showToast} onUserPatch={(p) => setUser(u => ({ ...u, ...p }))} onInfo={applyReferral} />
+  if (screen === 'club') return <>
+    <BonusClub user={user} info={referral} exchangeId={exchangeId} onInfo={applyReferral}
+      onBack={() => setScreen(null)} onReferrals={() => setScreen('referrals')}
+      onBalance={applyClubBalance} onTries={applyTries} />
     {toast && <div className="sr-toast">{toast}</div>}
     {nav}
   </>;
   if (screen === 'referrals') return <>
-    <ReferralsScreen backend={BACKEND} user={user} info={referral} onBack={() => setScreen(null)} onToast={showToast} onInfo={applyReferral} onOpenWheel={() => setScreen('wheel')} helpers={{ haptic, copyText, shareLink, makeRefLink }} />
+    <ReferralsScreen user={user} info={referral} onBack={() => setScreen(null)} onToast={showToast}
+      onOpenClub={() => setScreen('club')} helpers={{ haptic, copyText, shareLink, makeRefLink }} />
     {toast && <div className="sr-toast">{toast}</div>}
-    {refReward && <ReferralRewardModal reward={refReward} onClose={() => setRefReward(null)} />}
     {nav}
   </>;
   if (screen === 'history') return <><HistoryScreen onBack={() => setScreen(null)} />{nav}</>;
   if (screen === 'own') return <>
     <OwnTriesScreen tries={(user.balance || 0) + (mySub?.tries_left || 0)} unlimited={!!(user.unlimited_until && new Date(user.unlimited_until) > new Date())}
       onBack={() => setScreen(null)} onToast={showToast} onNoTries={() => setPromoModal(true)}
-      onUsed={() => {
-        if (user.unlimited_until && new Date(user.unlimited_until) > new Date()) return;
-        if (mySub?.tries_left > 0) setMySub(s => ({ ...s, tries_left: s.tries_left - 1 }));
-        else setUser(u => ({ ...u, balance: Math.max(0, (u.balance || 0) - 1) }));
-      }} />
+      onUsed={updateTryBalance} />
     {promoEl}
     {toast && <div className="sr-toast">{toast}</div>}
     {nav}
@@ -3386,12 +3093,12 @@ const closeScreen = () => {
   if (screen === 'favorites') return <><FavoritesScreen onBack={() => setScreen(null)} onPick={handleProductPick} onToast={showToast} />{nav}</>;
   if (screen === 'achievements') return <><AchievementsScreen onBack={() => setScreen(null)} />{nav}</>;
   if (screen === 'leaderboard') return <><LeaderboardScreen onBack={() => setScreen(null)} onPick={handleProductPick} user={user} myRank={myRank} />{nav}</>;
-  if (screen === 'gift') return <><GiftScreen onBack={() => setScreen(null)} onToast={showToast} user={user} />{nav}</>;
+  if (screen === 'gift') return <><GiftScreen onBack={() => setScreen('subs')} onToast={showToast} user={user} />{nav}</>;
   if (screen === 'test') return <><StyleTestScreen onBack={() => setScreen(null)} onPick={handleProductPick} />{nav}</>;
   if (screen === 'admin') return <><AdminScreen user={user} onBack={() => setScreen(null)} onToast={showToast} onCatalogRefreshed={() => loadCatalog(category)} />{nav}</>;
 
     return (
-    <div className="min-h-screen bg-bg text-title pb-24 app-fade-in">
+    <div className="min-h-screen text-title app-fade-in">
       {maintenance.on && user.is_admin && (
         <div className="sticky top-0 z-50 bg-yellow-500/90 text-black text-[10px] font-bold uppercase tracking-wider2 text-center py-1.5 font-btn">
           🚧 ТЕХ РЕЖИМ
@@ -3424,11 +3131,10 @@ const closeScreen = () => {
       )}
       
       {toast && <div className="sr-toast">{toast}</div>}
-      {refReward && <ReferralRewardModal reward={refReward} onClose={() => setRefReward(null)} />}
       {welcomeBonus && <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-accent text-bg text-xs px-4 py-2.5 rounded-full font-bold shadow-soft animate-slide-up font-btn">{welcomeBonus}</div>}
 
       {successAnimation && (
-        <SubscriptionSuccess sub={successAnimation.sub} subscription={successAnimation.subscription} onClose={() => { setSuccessAnimation(null); loadCatalog(category); fetch(`${BACKEND}/api/my-subscription`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }) }).then(r => r.json()).then(d => { if (d.success) setMySub(d.subscription); }).catch(() => {}); }} />
+        <SubscriptionSuccess sub={successAnimation.sub} subscription={successAnimation.subscription} onClose={() => { setSuccessAnimation(null); loadCatalog(category); postApi('/api/my-subscription').then(d => { if (d.success) setMySub(d.subscription); }).catch(() => {}); }} />
       )}
 
       {oneTimeMsg && (
@@ -3449,8 +3155,9 @@ const closeScreen = () => {
             onOpenSearch={() => setTab('search')}
             onOpenOwn={() => setScreen('own')}
             onOpenSubs={() => { setPreviousTab('catalog'); setScreen('subs'); setTab('subs'); }}
-            banner={banner} shareRef={shareRef} hasActiveSub={!!mySub} mySubLoaded={mySubLoaded} 
-            referral={referral} onInviteCopy={inviteCopy} onOpenReferrals={() => setScreen('referrals')} onOpenWheel={() => setScreen('wheel')}
+            banner={banner} inviteLink={referral?.link || makeRefLink(user.tg_id)} hasActiveSub={!!mySub || !mySubLoaded}
+            error={catalogError} retry={() => loadCatalog(category)}
+            referral={referral} onOpenReferrals={() => setScreen('referrals')} onOpenClub={() => setScreen('club')}
           />
           
         </>
@@ -3459,7 +3166,7 @@ const closeScreen = () => {
       {tab === 'search' && <SearchScreen onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike} />}
 
       {tab === 'profile' && (
-        <ProfileScreen onOpenWheel={() => setScreen('wheel')} user={user} myRank={myRank}
+        <ProfileScreen onOpenClub={() => setScreen('club')} user={user} myRank={myRank}
           onOpenSubs={() => { setPreviousTab('profile'); setScreen('subs'); setTab('subs'); }} onOpenBuyTries={() => setScreen('buyTries')}
           onOpenHistory={() => setScreen('history')} onOpenOwn={() => setScreen('own')}
           onOpenMulti={() => setScreen('multi')} onOpenAchievements={() => setScreen('achievements')}
@@ -3518,18 +3225,8 @@ const closeScreen = () => {
 
       {promoEl}
 
-      {/* МЕНЮ ВНИЗУ (Возвращаем на место!) */}
-      {!isTryOn && (
-        <BottomNav active={tab} onChange={(k) => {
-          setScreen(null);
-          setTab(k);
-          if (k === 'subs') openScreen('subs');
-        }} />
-      )}
-
-                 {/* ПЕЧЕНЬКА С СУДЬБОЙ */}
+      {!isTryOn && nav}
       <Suspense fallback={null}><NewYearFortune visible={tab === 'catalog' && !screen} /></Suspense>
-      <WheelNudge backend={BACKEND} user={user} visible={tab === 'catalog' && !screen} onOpen={() => setScreen('wheel')} />
       
     </div>
   );

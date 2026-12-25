@@ -6,8 +6,6 @@
     <meta name="theme-color" content="#041A12" />
     <title>Style Room</title>
 
-    <!-- Заранее «прогреваем» соединения: картинки, сервер и шрифты начинают грузиться раньше -->
-    <link rel="preconnect" href="https://gf-backend-uc51.onrender.com" crossorigin>
     <link rel="preconnect" href="https://spb-basket-cdn-03.geobasket.ru" crossorigin>
     <link rel="preconnect" href="https://gf-images.maxgamingbrawlstars.workers.dev" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,10 +17,10 @@
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700&family=Unbounded:wght@500;700&family=Playfair+Display:ital,wght@1,600&family=Montserrat:wght@800;900&display=swap"></noscript>
 
     <!-- Telegram WebApp SDK -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
     <!-- Tailwind теперь собирается Vite (tailwind.config.js + postcss.config.js), CDN-скрипт (~350 КБ + компиляция на телефоне) убран -->
   </head>
-  <body class="bg-bg">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

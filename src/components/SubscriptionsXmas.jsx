@@ -1,3 +1,4 @@
+import { postApi } from '../api.js';
 import { useState, useEffect, useMemo } from 'react';
 
 // ============================================================
@@ -7,7 +8,6 @@ import { useState, useEffect, useMemo } from 'react';
 // «Хит» / «Самая выгодная», блок «Подарить подруге» и «Позови друга».
 // ============================================================
 
-const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://gf-backend-uc51.onrender.com';
 const BUY_STARS_URL = 'https://buynstars.com/?ref=5wsgoi6fjrn2';
 
 function hap(t = 'light') { try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(t); } catch {} }
@@ -72,11 +72,7 @@ export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, trie
   useEffect(() => {
     if (!user?.tg_id) { setLoadingMy(false); return; }
     setLoadingMy(true);
-    fetch(`${BACKEND}/api/my-subscription`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '' }),
-    })
-      .then(r => r.json())
+    postApi('/api/my-subscription')
       .then(d => { if (d.success) setMySub(d.subscription); })
       .catch(() => {})
       .finally(() => setLoadingMy(false));
@@ -327,7 +323,7 @@ export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, trie
         <button onClick={() => { hap('light'); onOpenInvite(); }}
           className="w-full rounded-2xl px-4 py-3.5 flex items-center gap-3 text-left active:scale-[0.99] transition border border-border2 bg-bgSoft">
           <span className="text-xl">👥</span>
-          <span className="flex-1 text-[11px] font-btn text-muted2">Не хочешь платить? Позови друга и получи примерку бесплатно</span>
+          <span className="flex-1 text-[11px] font-btn text-muted2">Пригласи друга и получи до 2 бонусов за его первую примерку</span>
           <span className="text-accent">→</span>
         </button>
       )}
