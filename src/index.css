@@ -672,3 +672,42 @@ html, body { font-family: var(--ui-font); }
 }
 .catalog-invite-actions a { background: #f7e2a6; color: #052218; }
 
+
+
+/* Мягкий сценический свет на экране запуска и ожидания примерки */
+.studio-center { isolation: isolate; z-index: 1; }
+.studio-center::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: min(94vw, 430px);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%) scale(.96);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(238, 204, 124, .23) 0%, rgba(147, 186, 128, .15) 31%,
+    rgba(37, 115, 93, .12) 48%, transparent 72%);
+  animation: studio-halo 5s ease-in-out infinite;
+}
+.studio-wait--launch {
+  background:
+    radial-gradient(ellipse at 50% 32%, rgba(230, 203, 140, .15), transparent 47%),
+    radial-gradient(ellipse at 18% 12%, rgba(43, 122, 93, .25), transparent 48%),
+    radial-gradient(ellipse at 50% 25%, #134938, #06261f 58%, #031710 100%);
+}
+.studio-mirror {
+  filter: drop-shadow(0 0 7px rgba(255, 227, 155, .33))
+          drop-shadow(0 12px 25px rgba(220, 184, 110, .14));
+}
+.studio-center h1 { text-shadow: 0 0 22px rgba(243, 212, 148, .22); }
+.studio-track { box-shadow: 0 0 12px rgba(248, 217, 150, .28); }
+@keyframes studio-halo {
+  0%, 100% { opacity: .7; transform: translate(-50%, -50%) scale(.96); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.055); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-center::before { animation: none; opacity: .85; }
+}
