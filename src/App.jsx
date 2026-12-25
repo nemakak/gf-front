@@ -66,7 +66,6 @@ const CATEGORIES = [
   { key: 'all',       label: 'Все',            emoji: '✨' },
 ];
 
-const HINTS = ['Подбираем образ…', 'Почти готово ✨', 'Примеряем на тебя…', 'Ещё чуть-чуть', 'Смотрим, как сидит'];
 
 // ============ ОНБОРДИНГ-ТЕСТ ============
 const ONBOARD_QUESTIONS = [
@@ -450,68 +449,39 @@ function BeforeAfter({ before, after }) {
 }
 
 // ============ LOADING ============
-function LoadingAnimation() {
-  const [hintIdx, setHintIdx] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setHintIdx(i => (i + 1) % HINTS.length), 3500);
-    return () => clearInterval(t);
-  }, []);
-
+function StudioLoading({ label = 'Открываем гардероб', splash = false }) {
   return (
-    <div className="min-h-[80vh] flex flex-col items-center justify-center px-8 text-center animate-fade-in">
-      {/* Ледяная снежинка */}
-      <div className="relative w-36 h-36 mb-10">
-        {/* Морозное свечение на фоне */}
-        <div className="absolute inset-0 rounded-full bg-blue-400/20 blur-2xl animate-pulse" />
-        
-        {/* Вращающаяся снежинка */}
-        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full animate-spin-slow drop-shadow-[0_0_15px_rgba(212,175,55,0.8)]">
-          <g stroke="#D4AF37" strokeWidth="2" fill="none" strokeLinecap="round">
-            {/* Лучи */}
-            {[0, 45, 90, 135].map(deg => (
-              <g key={deg} transform={`rotate(${deg} 50 50)`}>
-                <line x1="50" y1="5" x2="50" y2="95" />
-                {/* Веточки на лучах */}
-                <line x1="50" y1="20" x2="40" y2="30" />
-                <line x1="50" y1="20" x2="60" y2="30" />
-                <line x1="50" y1="80" x2="40" y2="70" />
-                <line x1="50" y1="80" x2="60" y2="70" />
-              </g>
-            ))}
-            {/* Центральная звездочка */}
-            <circle cx="50" cy="50" r="5" fill="#D4AF37" />
+    <section className={`studio-wait${splash ? ' studio-wait--launch' : ''}`} role="status" aria-live="polite">
+      <div className="studio-center">
+        <svg viewBox="0 0 220 222" aria-hidden="true" className="studio-mirror" fill="none">
+          <defs>
+            <linearGradient id="studio-gold" x1="0" x2="1" y1=".1" y2=".9">
+              <stop stopColor="#b58a47" /><stop offset=".45" stopColor="#fff3c9" />
+              <stop offset=".7" stopColor="#edcd85" /><stop offset="1" stopColor="#b18547" />
+            </linearGradient>
+            <linearGradient id="studio-glass" x1="0" x2="1" y1="0" y2="1">
+              <stop stopColor="#fff0b5" stopOpacity=".16" /><stop offset=".42" stopColor="#fff0b5" stopOpacity=".02" />
+              <stop offset=".43" stopColor="#fff0b5" stopOpacity=".06" /><stop offset="1" stopColor="#fff0b5" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M37 196V91a73 73 0 01146 0v105Z" stroke="url(#studio-gold)" strokeWidth="1.25" fill="url(#studio-glass)" />
+          <path d="M43 190V91a67 67 0 01134 0v99Z" stroke="#f4dc9e" strokeOpacity=".44" strokeWidth=".7" />
+          <path d="M24 196h172M69 202h82" stroke="#cead6f" strokeOpacity=".6" strokeLinecap="round" />
+          <g className="studio-hanger" stroke="url(#studio-gold)" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M97 84a13 13 0 1120 11c-5 3-7 6-7 11v4l45 25q9 7-1 10H66q-10-3-1-10l45-25" />
+            <path d="M77 128l4 4 4-2M143 128l-4 4-4-2" strokeWidth="1.5" />
+          </g>
+          <g fill="#fbe8b6" className="studio-light">
+            <path d="M169 39q1 14 12 15-11 1-12 15-1-14-12-15 11-1 12-15M49 140q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11" />
+            <circle cx="184" cy="36" r="1.75" /><circle cx="26" cy="134" r="1.6" />
           </g>
         </svg>
-
-        {/* Пульсирующий центр */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-3 h-3 bg-white rounded-full shadow-[0_0_20px_rgba(255,255,255,1)] animate-ping" />
-        </div>
+        <h1>Style Room</h1>
+        <p className="studio-caption">ИИ-примерочная</p>
+        <span className="studio-track" aria-hidden="true" />
+        <p className="studio-status">{label}…</p>
       </div>
-
-      <div className="text-xl font-btn font-bold mb-3 text-[#D4AF37] drop-shadow-[0_0_10px_rgba(212,175,55,0.5)]">
-        Замораживаем образ...
-      </div>
-      <div className="text-sm text-muted transition-opacity duration-500 font-btn">{HINTS[hintIdx]}</div>
-      
-      {/* Индикатор из льдинок */}
-      <div className="flex gap-2 mt-6">
-        {[0, 1, 2].map(i => (
-          <div key={i} className="w-2 h-2 rotate-45 bg-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.8)] animate-pulse" style={{ animationDelay: `${i * 0.2}s` }} />
-        ))}
-      </div>
-
-      {/* Добавляем кастомную CSS-анимацию для медленного вращения */}
-      <style>{`
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        .animate-spin-slow {
-          animation: spin-slow 12s linear infinite;
-        }
-      `}</style>
-    </div>
+    </section>
   );
 }
 
@@ -1191,7 +1161,7 @@ function OwnTriesScreen({ tries, unlimited, onBack, onToast, onUsed, onNoTries }
     finally { setLoading(false); }
   };
 
-  if (loading) return <LoadingAnimation />;
+  if (loading) return <StudioLoading label="Создаём образ по фото" />;
   if (resultImage) return (
     <main className="px-5 pt-5 pb-28 animate-fade-in sr-font">
       <div className="sr-eyebrow mb-3">Результат</div>
@@ -2670,7 +2640,7 @@ function StyleTestScreen({ onBack, onPick }) {
     }
   };
 
-  if (loading) return <LoadingAnimation />;
+  if (loading) return <StudioLoading label="Подбираем одежду" />;
 
   if (products.length > 0) {
     return (
@@ -2840,6 +2810,67 @@ function WheelNudge({ backend, user, visible, onOpen }) {
   );
 }
 
+function CatalogInvite() {
+  const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const inputRef = useRef(null);
+  const panelRef = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    panelRef.current?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  }, [open]);
+  const link = `https://t.me/${BOT_USERNAME}/app`;
+  const message = 'Давай подберём образ вместе! В Style Room можно примерять одежду с Wildberries на своём фото.';
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(message)}`;
+
+  const send = (event) => {
+    const tg = window.Telegram?.WebApp;
+    if (!tg?.openTelegramLink) return;
+    try {
+      tg.openTelegramLink(shareUrl);
+      event.preventDefault();
+    } catch { /* Ссылка откроется в браузере. */ }
+  };
+
+  const copy = async () => {
+    const ok = await copyText(link);
+    if (!ok) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+    setFeedback(ok ? 'Ссылка скопирована' : 'Выдели и скопируй ссылку вручную');
+  };
+
+  return (
+    <section className="catalog-invite">
+      <div className="catalog-invite-line">
+        <button aria-expanded={open} aria-controls="catalog-invite" onClick={() => { setOpen(!open); setFeedback(''); }}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="4" /><path d="M2 21v-1a7 6 0 0114 0v1M20 6v6M17 9h6" />
+          </svg>
+          Пригласить друзей
+        </button>
+      </div>
+      <div ref={panelRef} id="catalog-invite" hidden={!open}>
+        <h2>Примеряйте вместе</h2>
+        <p>В приглашении будет ссылка на каталог без твоих фотографий.</p>
+        <input ref={inputRef} readOnly aria-label="Ссылка на каталог" value={link} onFocus={e => e.currentTarget.select()} />
+        <div className="catalog-invite-actions">
+          <a target="_blank" rel="noopener noreferrer" href={shareUrl} onClick={send}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M21 3 2 10q-2 1 0 2l5 2 11-7-8 8v5l3-3 5 4q1 1 2-1l3-16q0-2-2-1" />
+            </svg>
+            В Telegram
+          </a>
+          <button onClick={copy}>Копировать</button>
+        </div>
+        <p role="status">{feedback}</p>
+      </div>
+    </section>
+  );
+}
+
 function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedIds, onLike, onOpenSubs, banner, shareRef, hasActiveSub, onOpenOwn, referral, onOpenReferrals, onOpenWheel }) {
   return (
     <main className="px-5 pt-5 pb-24 animate-fade-in">
@@ -2849,6 +2880,7 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
         onOpenWheel={onOpenWheel} onOpenOwn={onOpenOwn} onOpenReferrals={onOpenReferrals} onOpenSubs={onOpenSubs}
       />
 
+      <CatalogInvite />
       {loading ? (
         <div className="grid grid-cols-2 gap-3">{Array.from({length: 6}).map((_,i)=><div key={i} className="aspect-[3/4] shimmer rounded-2xl" />)}</div>
       ) : catalog.length === 0 ? (
@@ -2864,51 +2896,7 @@ function CatalogScreen({ catalog, loading, category, setCategory, onPick, likedI
   );
 }
 
-function SplashScreen() {
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#050810]">
-      
-      {/* Мягкий свет на фоне */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-[#D4AF37]/20 rounded-full blur-[100px] animate-pulse" />
-
-      <div className="relative z-10 flex flex-col items-center animate-fade-in">
-        
-        {/* Красивый заголовок с эффектом переливания */}
-        <h1 className="splash-title mb-2 text-center shimmer-text">
-          ИИ Примерочная
-        </h1>
-
-        <div className="splash-subtitle mb-16 text-center">
-          STYLE ROOM
-        </div>
-
-        {/* Стильная, тонкая 3D-снежинка с анимацией */}
-        <div className="relative w-20 h-20 animate-float">
-          <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-[0_0_20px_rgba(212,175,55,0.8)] animate-spin-slow">
-            <g stroke="#ffffff" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-              {/* 6 лучей */}
-              {[0, 60, 120, 180, 240, 300].map(deg => (
-                <g key={deg} transform={"rotate(" + deg + " 50 50)"}>
-                  <line x1="50" y1="8" x2="50" y2="92" />
-                  {/* Веточки */}
-                  <path d="M 50 25 L 35 15" />
-                  <path d="M 50 25 L 65 15" />
-                  <path d="M 50 75 L 35 85" />
-                  <path d="M 50 75 L 65 85" />
-                  {/* Ромбики на концах */}
-                  <circle cx="50" cy="8" r="1.5" fill="#ffffff" stroke="none" />
-                  <circle cx="50" cy="92" r="1.5" fill="#ffffff" stroke="none" />
-                </g>
-              ))}
-              {/* Центральный кристалл */}
-              <circle cx="50" cy="50" r="5" fill="#ffffff" stroke="none" opacity="0.9" />
-            </g>
-          </svg>
-        </div>
-      </div>
-    </div>
-  );
-}
+function SplashScreen() { return <StudioLoading splash />; }
 
 // ============ APP ============
 export default function App() {
@@ -3506,7 +3494,7 @@ const closeScreen = () => {
         </main>
       )}
 
-      {tab === 'loading' && <LoadingAnimation />}
+      {tab === 'loading' && <StudioLoading label="Создаём образ по фото" />}
 
       {tab === 'result' && (
         <main className="px-5 pt-5 animate-fade-in">

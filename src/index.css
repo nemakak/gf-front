@@ -533,3 +533,142 @@ html, body { font-family: var(--ui-font); }
 
 
 @tailwind utilities;
+
+/* Загрузка приложения и ожидание примерки */
+.studio-wait {
+  position: relative;
+  min-height: 80vh;
+  min-height: 80dvh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  overflow: hidden;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.studio-wait--launch {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(226,196,122,.13), transparent 38%),
+    radial-gradient(ellipse at 50% 25%, #134938, #06261f 58%, #031710 100%);
+}
+.studio-wait--launch::before, .studio-wait--launch::after {
+  content: '';
+  position: absolute;
+  width: 140%;
+  height: 75%;
+  border-radius: 50%;
+  border: 1px solid rgba(232,205,141,.13);
+  box-shadow: 0 0 0 10px rgba(232,205,141,.025), 0 0 0 36px rgba(232,205,141,.018);
+  transform: rotate(-32deg);
+  pointer-events: none;
+}
+.studio-wait--launch::before { top: -57%; left: -48%; }
+.studio-wait--launch::after { bottom: -57%; right: -48%; }
+.studio-center { position: relative; animation: studio-in .6s ease-out; }
+.studio-mirror {
+  display: block;
+  width: clamp(110px, min(49vw, 29vh), 220px);
+  margin: 0 auto 13px;
+  filter: drop-shadow(0 6px 16px rgba(235,204,138,.12));
+}
+.studio-hanger {
+  transform-origin: 110px 72px;
+  animation: studio-sway 5.2s ease-in-out infinite;
+}
+.studio-light { animation: studio-glimmer 2.8s ease-in-out infinite alternate; }
+.studio-center h1 {
+  font: italic 600 clamp(39px, 12.5vw, 62px)/1.2 'Playfair Display', Georgia, serif;
+  letter-spacing: -.025em;
+  color: #fff3d4;
+}
+.studio-caption {
+  font-size: 10px;
+  font-weight: 600;
+  color: #e4c990;
+  letter-spacing: .3em;
+  padding-left: .3em;
+  margin-top: 10px;
+  text-transform: uppercase;
+}
+.studio-track {
+  display: block;
+  overflow: hidden;
+  width: 148px;
+  height: 2px;
+  margin: clamp(26px, 7vh, 68px) auto 15px;
+  background: rgba(235,210,151,.18);
+  border-radius: 4px;
+}
+.studio-track::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: 52%;
+  background: linear-gradient(90deg, transparent, #ffecbc, transparent);
+  animation: studio-slide 2.1s ease-in-out infinite;
+}
+.studio-status { font-size: 13px; letter-spacing: .015em; color: #e2e8dd; }
+@keyframes studio-slide { from { transform: translateX(-105%); } to { transform: translateX(200%); } }
+@keyframes studio-in { from { opacity: .35; transform: translateY(6px); } }
+@keyframes studio-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes studio-glimmer { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .studio-center, .studio-hanger, .studio-light, .studio-track::before { animation: none; }
+  .studio-track::before { width: 100%; }
+}
+
+.catalog-invite { margin: -10px 0 10px; }
+.catalog-invite-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.catalog-invite-line button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #f7e2a6;
+}
+#catalog-invite {
+  scroll-margin-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  padding: 18px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, #123f30, #052218);
+  border: 1px solid rgba(239,209,139,.37);
+  border-radius: 18px;
+}
+#catalog-invite h2 { font: italic 600 23px/1.2 'Playfair Display', Georgia, serif; color: #fff3d4; }
+#catalog-invite p:not(:empty) { font-size: 13px; color: #dbdfcd; margin-top: 8px; }
+#catalog-invite input {
+  display: block;
+  margin-top: 14px;
+  padding: 10px 12px;
+  width: 100%;
+  border-radius: 10px;
+  color: #f7e2a6;
+  background: #041a12;
+  font-size: clamp(13px, 4vw, 16px);
+}
+.catalog-invite-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.catalog-invite-actions > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 110px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 12px;
+  border: 1px solid #c9a959;
+  color: #f7e2a6;
+}
+.catalog-invite-actions a { background: #f7e2a6; color: #052218; }
+
