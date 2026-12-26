@@ -2,11 +2,13 @@ import './index.css';
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
-import Snow from './components/Snow.jsx'
+import '@fontsource-variable/manrope'
+import '@fontsource/playfair-display/500.css'
+import './premium.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <Snow />
+
     <App />
   </React.StrictMode>,
 )

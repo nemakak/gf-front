@@ -4,15 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#041A12', bgSoft: '#072A1D', card: '#07241A', cardHover: '#0B3324',
-        border1: '#24402F', border2: '#5C4F1E', borderGlow: '#D4AF37',
-        accent: '#D4AF37', accentSoft: '#C9A959', title: '#F7F3E8', muted: '#A9A27A', muted2: '#C9A959',
-        ruby: '#8F1426', gold: '#D4AF37', goldLight: '#F7E2A6',
+        bg: '#0D0F12', bgSoft: '#191C21', card: '#1A1D22', cardHover: '#23262B',
+        border1: '#292C32', border2: '#393B42', borderGlow: '#D4AF37',
+        accent: '#D4AF37', accentSoft: '#BCC1CB', title: '#FFFFFF', muted: '#9CA3AF', muted2: '#BCC1CB',
+        ruby: '#5A1F35', gold: '#D4AF37', goldLight: '#F3E5AB',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        product: ['Onest', 'system-ui', 'sans-serif'],
-        btn: ['Unbounded', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['Manrope Variable', 'system-ui', 'sans-serif'],
+        product: ['Manrope Variable', 'system-ui', 'sans-serif'],
+        btn: ['Manrope Variable', 'system-ui', 'sans-serif'],
       },
     },
   },

@@ -1,9 +1,10 @@
+import {motion} from 'framer-motion';
+import {Avatar,Crown,Offers,SplashScreen} from './components/StyleRoom';
 import PromoModal from './components/PromoModal.jsx';
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import StudioIcon from './components/StudioIcon.jsx';
 import { api, postApi, tryOnJob } from './api.js';
-const NewYearFortune = lazy(() => import('./components/NewYearFortune.jsx'));
 import ReferralsScreen from './components/ReferralsScreen.jsx';
 import BonusClub from './components/BonusClub.jsx';
 const SubscriptionsXmas = lazy(() => import('./components/SubscriptionsXmas.jsx'));
@@ -60,6 +61,7 @@ const CATEGORIES = [
   { key: 'winter',    label: 'Зима',           emoji: '❄️' }, // Заменили autumn на winter
   { key: 'top',       label: 'Верх',           emoji: '👕' },
   { key: 'bottom',    label: 'Низ',            emoji: '👖' },
+  { key: 'shoes', label: 'Обувь' },
   { key: 'outerwear', label: 'Верхняя одежда', emoji: '🧥' },
   { key: 'suit',      label: 'Костюмы',        emoji: '🥼' },
   { key: 'dress',     label: 'Платья',         emoji: '👗' },
@@ -264,10 +266,12 @@ function ProductImage({ src, fallback, alt, className = '', thumb = false }) {
       for (const size of ['big', 'c516x688', 'c246x328'])
         add(`${host}/vol${m[2]}/part${m[3]}/${id}/images/${size}/1.webp`);
     }
-    add('https://placehold.co/400x500/1A1412/D4AF37?text=Style+Room');
+
     return L;
   }, [src, fallback, thumb]);
-  const url = list[i] || list[list.length - 1];
+  useEffect(()=>{setLoaded(false);setI(0)},[list])
+  const url = list[i]
+  if(!url)return <span className="missing-photo" role="img" aria-label="Фото недоступно"><StudioIcon name="hanger" size={40}/>Нет фото</span>
 
   return (
     <div className="relative w-full h-full overflow-hidden">
@@ -283,7 +287,7 @@ function ProductImage({ src, fallback, alt, className = '', thumb = false }) {
         src={url}
         alt={alt}
         onLoad={() => setLoaded(true)}
-        onError={() => i < list.length - 1 && setI(i + 1)}
+        onError={() => setI(i + 1)}
         className={`object-cover bg-bgSoft w-full h-full transition-all duration-500 ${loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-105'} ${className}`}
         loading="lazy"
         decoding="async"
@@ -293,14 +297,14 @@ function ProductImage({ src, fallback, alt, className = '', thumb = false }) {
 }
 
 function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon }) {
-  const title = item.description || item.name || 'Товар';
+  const title = item.name || item.description || 'Товар';
   const price = item.price ? `≈ ${String(item.price).replace(/^≈\s*/, '')}` : 'Цена на WB';
   return (
     <article className="studio-product" data-selected={!!selected}>
       <button className="studio-product-open" onClick={() => { haptic(); (onToggle || onPick)(item); }}>
         <span className="studio-photo">
           <ProductImage thumb src={item.image_url} fallback={item.fallback_url} alt={title} className="w-full h-full" />
-          <span className="studio-price">{price}</span>
+          <span className="studio-price">{CATEGORIES.find(c=>c.key===item.category)?.label||'Образ'}</span>
           {onToggle && <span className="studio-like">{selected ? '✓' : '+'}</span>}
         </span>
         <span className="studio-product-title line-clamp-2">{title}</span>
@@ -314,7 +318,7 @@ function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon 
       )}
       <div className="studio-product-actions">
         <a aria-label="Открыть товар на Wildberries" href={wbUrl(item.wb_id)} target="_blank" rel="noreferrer">
-          <StudioIcon name="bag" size={18}/>
+          {price} ↗︎
         </a>
         <button onClick={() => { haptic('medium'); (onTryon || onPick)(item); }}>Примерить</button>
       </div>
@@ -672,7 +676,7 @@ function BottomNav({ active, onChange }) {
   const tabs = [
     ['catalog', 'Каталог', 'hanger'],
     ['search', 'Поиск', 'search'],
-    ['subs', 'Подписка', 'diamond'],
+    ['subs', 'Клуб', 'diamond'],
     ['profile', 'Профиль', 'user'],
   ];
   return createPortal(
@@ -680,7 +684,8 @@ function BottomNav({ active, onChange }) {
       {tabs.map(([key, label, icon]) => (
         <button key={key} aria-current={active === key ? 'page' : undefined}
           onClick={() => { haptic(); onChange(key); }}>
-          <StudioIcon name={icon} size={23}/>
+          {active===key && <motion.span layoutId="currentTab" className="tab-light" transition={{type:'spring',stiffness:380,damping:34}}/>}
+          <StudioIcon name={icon} size={22}/>
           {label}
         </button>
       ))}
@@ -2238,7 +2243,7 @@ function AdminCleanup({ onToast, onCatalogRefreshed }) {
 function ProfRow({ icon, label, hint, onClick, accent }) {
   return (
     <button onClick={() => { haptic('light'); onClick(); }} className="sr-row">
-      <span className="sr-row-ico" style={accent ? { background: 'rgba(143,20,38,0.35)', borderColor: 'rgba(247,226,166,0.5)' } : undefined}>{icon}</span>
+      <span className="sr-row-ico" style={accent ? { background: 'rgba(143,20,38,0.35)', borderColor: 'rgba(247,226,166,0.5)' } : undefined}><StudioIcon name={({ '🕓':'hanger','✨':'spark','🎨':'bag','🎁':'gift','👥':'friends','🏆':'diamond','👑':'diamond','❤️':'heart'})[icon]||'spark'} size={19}/></span>
       <span className="sr-text flex-1" style={{ color: '#FFF8E7', fontWeight: 600, fontSize: 14 }}>{label}</span>
       {hint && <span className="sr-small" style={{ color: '#F7E2A6', fontWeight: 700 }}>{hint}</span>}
       <span style={{ color: '#9c8a4a' }}>›</span>
@@ -2288,12 +2293,12 @@ function ProfileScreen({
     <main className="px-5 pt-6 pb-28 animate-fade-in sr-font">
       {/* Герой */}
       <div className="sr-panel p-4 mb-3 flex items-center gap-4">
-        <img src={user?.photo_url || 'https://placehold.co/80x80/041A12/D4AF37?text=U'} alt="" className="xmas-avatar w-16 h-16 rounded-full object-cover shrink-0" />
+        <Avatar user={user}/>
         <div className="flex-1 min-w-0">
           <div className="sr-h2 truncate" style={{ fontSize: 18 }}>{user?.first_name || 'Гость'}</div>
           <div className="sr-small truncate">@{user?.username || 'user'}</div>
           {myRank?.rank && (
-            <button onClick={onOpenLeaderboard} className="sr-chip mt-1.5" style={{ padding: '3px 10px', fontSize: 11.5 }}>👑 #{myRank.rank} из {myRank.total}</button>
+            <button onClick={onOpenLeaderboard} className="sr-chip mt-1.5" style={{ padding: '3px 10px', fontSize: 11.5 }}>#{myRank.rank} из {myRank.total}</button>
           )}
         </div>
       </div>
@@ -2504,51 +2509,14 @@ function CatalogTop({
 }) {
   return (
     <div>
-      <div className="studio-heading">
-        <h1 className="studio-title">Гардероб</h1>
-        {referral && (
-          <button onClick={onOpenClub} className="studio-credit" aria-label={`Бонусный баланс ${referral.bonus_balance}`}>
-            <StudioIcon name="spark" size={17}/>{referral.bonus_balance}
-          </button>
-        )}
-      </div>
-      <div className="studio-shortcuts">
-        <button onClick={() => { haptic(); onOpenClub(); }}>
-          <StudioIcon name="gift" size={25}/><b>Бонусы</b>Каждый день
-        </button>
-        <button onClick={() => { haptic(); onOpenOwn(); }}>
-          <StudioIcon name="bag" size={25}/><b>По ссылке</b>Wildberries
-        </button>
-        <button onClick={() => { haptic(); onOpenReferrals(); }}>
-          <StudioIcon name="friends" size={25}/><b>Друзья</b>Приглашения
-        </button>
-      </div>
-
-      {/* Баннер подписки (настраивается в админке) */}
-      {banner && banner.enabled && !hasActiveSub && (
-        <button
-          onClick={() => { haptic('medium'); onOpenSubs(); }}
-          className="w-full mb-4 rounded-2xl overflow-hidden relative animate-slide-up active:scale-[0.99] transition-transform"
-          style={{ background: `linear-gradient(135deg, ${banner.bg_from || '#E91E63'} 0%, ${banner.bg_to || '#880E4F'} 100%)`, boxShadow: `0 8px 26px ${(banner.bg_from || '#E91E63')}40`, border: '1px solid rgba(247,226,166,0.35)' }}
-        >
-          <div className="flex items-center gap-3 px-4 py-3">
-            <div style={{ fontSize: 28 }} className="animate-pulse">{banner.emoji || '🎁'}</div>
-            <div className="flex-1 text-left">
-              <div className="sr-eyebrow" style={{ color: 'rgba(255,255,255,0.75)', textShadow: 'none', fontSize: 10 }}>{banner.title}</div>
-              <div className="sr-h2" style={{ color: '#fff' }}>{banner.subtitle}</div>
-            </div>
-            <div style={{ color: '#fff', fontSize: 22 }}>→</div>
-          </div>
-        </button>
-      )}
-
+      <Offers {...{referral,banner,hasActiveSub,onOpenClub,onOpenOwn,onOpenReferrals,onOpenSubs}}/>
       <nav className="studio-categories no-scrollbar" aria-label="Категории одежды">
         {CATEGORIES.map(c => (
           <button key={c.key} aria-pressed={category === c.key} onClick={(event) => {
             haptic();
             setCategory(c.key);
             event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-          }}>{c.label}</button>
+          }}><StudioIcon name={({personal:'spark',winter:'diamond',top:'hanger',bottom:'hanger',shoes:'bag'})[c.key]||'hanger'} size={16}/>{c.label}</button>
         ))}
       </nav>
     </div>
@@ -2615,6 +2583,15 @@ function CatalogInvite({ link }) {
   );
 }
 
+function BonusNotice({onOpen}){
+  const [closed,setClosed]=useState(()=>sessionStorage.getItem('bonus_notice')==='closed')
+  if(closed)return null
+  return <aside className="bonus-notice">
+    <button onClick={onOpen}><StudioIcon name="gift" size={19}/>10 бонусов = 1 примерка →</button>
+    <button aria-label="Закрыть" onClick={()=>{sessionStorage.setItem('bonus_notice','closed');setClosed(true)}}>×</button>
+  </aside>
+}
+
 function CatalogScreen({ catalog, loading, error, retry, category, setCategory, onPick, likedIds, onLike, onOpenSubs, banner, inviteLink, hasActiveSub, onOpenOwn, referral, onOpenReferrals, onOpenClub }) {
   return (
     <main className="studio-page studio-catalog animate-fade-in">
@@ -2639,12 +2616,12 @@ function CatalogScreen({ catalog, loading, error, retry, category, setCategory, 
           {catalog.map(item => <ProductCard key={item.id} item={item} onPick={onPick} liked={likedIds.has(item.id)} onLike={onLike} />)}
         </div>
       )}
+      <BonusNotice onOpen={onOpenClub}/>
       <CatalogInvite link={inviteLink} />
     </main>
   );
 }
 
-function SplashScreen() { return <StudioLoading splash />; }
 
 // ============ APP ============
 export default function App() {
@@ -2736,7 +2713,7 @@ const fileRef = useRef(null);
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
     for (const [action, arg] of [
-      ['setHeaderColor', '#041A12'], ['setBackgroundColor', '#041A12'], ['setBottomBarColor', '#041A12'],
+      ['setHeaderColor', '#0D0F12'], ['setBackgroundColor', '#0D0F12'], ['setBottomBarColor', '#0D0F12'],
       ['ready'], ['expand'], ['disableVerticalSwipes'],
     ]) {
       try { tg?.[action]?.(arg); } catch { /* Older clients may lack a cosmetic method. */ }
@@ -3105,11 +3082,10 @@ const fileRef = useRef(null);
         </div>
       )}
 
-      {!isTryOn && (
-      
+      {!isTryOn && tab==='catalog' && (
                 <header className={`sticky ${maintenance.on ? 'top-6' : 'top-0'} z-40 bg-bg/85 backdrop-blur-md border-b px-4 py-3 flex items-center justify-between gap-2`} style={{ borderColor: 'rgba(212,175,55,0.25)' }}>
           <button onClick={() => setTab('profile')} className="flex items-center gap-2 active:scale-95 transition min-w-0 max-w-[130px] shrink">
-            <img src={user.photo_url || 'https://placehold.co/80x80/041A12/D4AF37?text=U'} alt="" className="xmas-avatar w-9 h-9 rounded-full object-cover shrink-0" />
+            <Avatar user={user}/>
             <div className="text-left min-w-0">
               <div className="text-[11px] font-medium font-btn truncate text-[#F7F3E8]">{user.first_name || 'Гость'}</div>
               <div className="text-[10px] font-btn truncate text-[#C9A959]">@{user.username || 'user'}</div>
@@ -3117,14 +3093,14 @@ const fileRef = useRef(null);
           </button>
           <div className="flex items-center gap-1.5 shrink-0">
             <button onClick={() => { setScreen('buyTries'); }} className="xmas-pill flex items-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-btn shrink-0">
-              <span className="text-[#F7E2A6]">✨</span>
+              <StudioIcon name="spark" size={17}/>
               <span>{user.balance ?? 0}</span>
               <span className="text-[#D4AF37] font-bold">+</span>
             </button>
-            <button onClick={() => { setPreviousTab(tab); setScreen('subs'); setTab('subs'); }}
+            <button onClick={() => { setPreviousTab(tab); setScreen('subs'); setTab('subs'); }} aria-label="Подписки"
               className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold active:scale-95 transition font-btn shrink-0 flex items-center gap-1 ${mySub ? 'text-bg' : 'xmas-pill'}`}
               style={mySub ? { background: `linear-gradient(135deg, ${mySub.accent || '#D4AF37'} 0%, ${mySub.accent || '#D4AF37'}CC 100%)`, boxShadow: `0 0 12px ${mySub.accent}80` } : undefined}>
-              👑 {mySub && <span>{mySub.tries_left}</span>}
+              <Crown/> {mySub && <span>{mySub.tries_left}</span>}
             </button>
           </div>
         </header>
@@ -3226,7 +3202,6 @@ const fileRef = useRef(null);
       {promoEl}
 
       {!isTryOn && nav}
-      <Suspense fallback={null}><NewYearFortune visible={tab === 'catalog' && !screen} /></Suspense>
       
     </div>
   );
