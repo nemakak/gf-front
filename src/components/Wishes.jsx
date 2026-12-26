@@ -24,7 +24,7 @@ function Fir({toys=[],onPick,flying}){
   <ellipse cx="160" cy="331" rx="119" ry="15" opacity=".23"/>
   <path d="M151 273v55h18v-55" opacity=".7"/>
   <path fill="url(#silk)" strokeWidth="1.6" d="M160 35Q144 82 90 117q14 6 32 2Q93 161 56 177q20 10 43 4Q68 227 28 244q22 9 45 4L13 300q147 42 294 0l-60-52q23 5 45-4-40-17-71-63 23 6 43-4-37-16-66-58 18 4 32-2-54-35-70-82Z"/>
-  <path d="M160 47Q145 103 107 116Q217 85 245 177Q85 132 48 244Q191 194 289 297Q160 270 32 301" opacity=".65"/>
+  <path d="M116 100Q151 140 205 105M85 163Q166 213 239 167M58 229Q147 310 264 227M32 294Q165 351 289 291" opacity=".34"/>
   <path strokeDasharray="1 5" strokeWidth="2" d="M115 98Q151 135 206 103M84 160Q166 207 239 164M58 226Q147 303 264 224M32 291Q165 344 289 288"/>
   <path d="m160 4 5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1Z" fill="#e3c57c" className="tree-star"/>
   {Array.from({length:44},(_,i)=><circle key={i} cx={14+(i*83)%293} cy={21+(i*47)%299} r={i%3===0?1.9:.9} fill="#f3e5ab" opacity=".65"/>)}

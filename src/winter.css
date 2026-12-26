@@ -83,7 +83,7 @@ button{transition:transform .18s ease,background-color .2s ease}
 :root{--ruby:linear-gradient(135deg,#d92b2b,#b01e1e);--ice:linear-gradient(116deg,#d92b2b,#1e3a8a)}
 .launch>svg,.tree-star{filter:drop-shadow(0 0 13px #e3c57c55)}
 .launch h1{color:#f7f5ef}
-body .offers button:first-child{
+#root .offers button:first-child{
  flex-basis:192px;display:flex;flex-direction:column;justify-content:flex-end;
  background:radial-gradient(ellipse at 85% 50%,#fa98554a,transparent 58%),linear-gradient(120deg,#75161e,#b01e1e 58%,#860e1b)!important;
  border-color:#ffce884d;color:#fff
@@ -92,30 +92,30 @@ body .offers button:first-child{
 .offers button:first-child b{max-width:108px;white-space:normal;font:800 18px/1.12 Manrope,sans-serif;letter-spacing:-.03em}
 .offers button:first-child span{color:#ffdfc8;margin-top:8px}
 .offers button:first-child:after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#fff6c1 1px,transparent 1.4px) 2px 3px/31px 37px;opacity:.28;z-index:-1}
-.studio-categories [aria-pressed=true],.studio-like[aria-pressed=true],.studio-product-actions button,.tab-light,.discount,.wish-switch input:checked,.shapes [aria-pressed=true],body .wishes .ruby{
+.studio-categories [aria-pressed=true],.studio-like[aria-pressed=true],.studio-product-actions button,.tab-light,.discount,.wish-switch input:checked,.shapes [aria-pressed=true],#root .wishes .ruby{
  background:var(--ruby)!important;border-color:#ffb69947;color:#fff!important;box-shadow:inset 0 1px #ffffff1a,0 4px 16px #9b111923
 }
 .studio-nav [aria-current] svg{color:#fff3cd}
 .studio-product-actions button{letter-spacing:.08em;font-weight:800}
-body .plans .plan{position:relative;overflow:hidden;padding:22px;border-color:#e3c57c42}
-body .plans .plan.ice{
+#root .plans .plan{position:relative;overflow:hidden;padding:22px;border-color:#e3c57c42}
+#root .plans .plan.ice{
  background:radial-gradient(ellipse at 0% 104%,#130b25ba,transparent 78%),linear-gradient(120deg,#d92b2b,#792950 44%,#1e3a8a)!important;
  box-shadow:0 0 26px #4263db33,-5px 0 22px #d92b2b21,inset 0 0 24px #dceaff15;
  border-color:#e3c57c9c
 }
 .plan:not(.ice):before{content:'';position:absolute;inset:0 0 auto;height:3px;background:var(--ice)}
-.plan.ice:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 90% 30%,#bbebff42,transparent 25%),radial-gradient(circle,#fffc 1px,transparent 1.5px) right 6px top 2px/28px 33px;mask-image:linear-gradient(100deg,transparent 45%,black)}
+.plan.ice:before{content:'';position:absolute;inset:0 0 82px;pointer-events:none;background:radial-gradient(circle at 90% 30%,#bbebff42,transparent 25%),radial-gradient(circle,#fffc 1px,transparent 1.5px) right 6px top 2px/28px 33px;mask-image:linear-gradient(100deg,transparent 45%,black)}
 .plan.ice .discount{background:var(--metal)!important;color:#301815!important;font-weight:800;font-size:12px}
 .plan.ice .cost,.plan.ice li:before{color:#ffe49e}
 body .plans .ice p,.ice .cost span{color:#f6eaf2}
 .plans .plan:not(.ice) .discount{background:var(--ice)!important}
-body .plans .plan:not(.ice) .club-action{background:#ffffff08!important;border:var(--line);color:#f7f5ef!important}
+#root .plans .plan:not(.ice) .club-action{background:#ffffff08!important;border:var(--line);color:#f7f5ef!important}
 .wish-date,.wish-social{display:block;font-size:13px;margin:12px auto;color:#c8dacf}
 .wish-date select{margin-left:8px;padding:10px;border:var(--line);border-radius:16px;background:#123328;color:var(--gold)}
 .wish-social input{width:100%;margin-top:8px;padding:12px}
 .wish-sheet textarea:focus{outline:1px solid var(--gold)}
 .wish-sheet .shapes{gap:8px}
-.ornament:nth-child(odd) span,.flying-charm{background:var(--ruby);color:#fff2ba}
+.ornament:nth-of-type(odd) span,.flying-charm{background:var(--ruby);color:#fff2ba}
 .ornament[data-locked=true] span{background:#081c18;color:#c6ae76}
 .ornament[data-locked=true] span:after{display:none}
 .flying-charm{position:fixed;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;pointer-events:none;z-index:110;box-shadow:0 0 32px #ffcd64aa}
