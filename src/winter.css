@@ -126,11 +126,32 @@ body .plans .ice p,.ice .cost span{color:#f6eaf2}
 @media(prefers-reduced-motion:reduce){.ornament span,.launch small{animation:none}}
 
 /* Общие стили игры */
-:root{--ui-font:'Manrope Variable',sans-serif}
-#root :where(*):not(.studio-product,.studio-product *){font-family:var(--ui-font)!important}
-#root :is(h1,h2,h3,h4,.studio-title,.sr-h2,.sr-num,.launch h1,select):not(.studio-product *){
- font-family:'Manrope Variable',sans-serif!important;font-weight:800;font-style:normal;text-shadow:none!important;letter-spacing:-.035em
+/* Local variable Google Font, split by script to avoid remote font requests. */
+@font-face {
+ font-family:Unbounded;font-style:normal;font-weight:400 900;font-display:swap;
+ src:url('@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2') format('woff2');
 }
+@font-face {
+ font-family:Unbounded;font-style:normal;font-weight:400 900;font-display:swap;
+ src:url('@fontsource-variable/unbounded/files/unbounded-cyrillic-wght-normal.woff2') format('woff2');
+ unicode-range:U+0301,U+0400-045F,U+0490-0491,U+2116;
+}
+:root{--font-display:'Unbounded',sans-serif;--font-body:'Manrope Variable',sans-serif;--ui-font:var(--font-display)}
+body,body *:not(.studio-product,.studio-product *){
+ font-family:var(--font-display)!important;text-shadow:none!important;letter-spacing:-.02em
+}
+body :is(button,input,textarea,select,nav,label,h1,h2,h3,h4,span,b,strong,small,p,a,li,.studio-title,.sr-h2,.sr-num):not(.studio-product *){
+ filter:none!important;font-weight:600;letter-spacing:-.02em
+}
+#root :is(h1,h2,h3,h4,.studio-title,.sr-h2,.sr-num):not(.studio-product *){
+ font-weight:750;font-style:normal;box-shadow:none!important;letter-spacing:-.02em
+}
+body .studio-product,body .studio-product *{font-family:var(--font-body)!important}
+body .studio-product :is(.studio-product-title,.studio-product-actions a,.studio-price){font-weight:600;letter-spacing:normal}
+body .offers button:first-child b{font-size:15px;letter-spacing:-.02em}
+body .offers b{font-size:12px}
+body .offers span{font-size:9px}
+body .studio-nav button{font-size:10px}
 #root .wishes h1{line-height:1.15}
 #root .wishes .fir{width:min(100%,306px,36dvh);margin:8px auto}
 .wishes .game-tabs,.game-bar,.word,.tree-heart,.game-info>div,.santa>div{display:flex;align-items:center;justify-content:center;gap:8px}

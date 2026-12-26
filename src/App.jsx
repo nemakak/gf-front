@@ -1,6 +1,6 @@
 import Wishes from './components/Wishes'
-import {motion,useReducedMotion} from 'framer-motion';
-import {Avatar,Crown,Offers,SplashScreen,Page,spring} from './components/StyleRoom';
+import {motion} from 'framer-motion';
+import {Avatar,Crown,Offers,Page,spring} from './components/StyleRoom';
 import PromoModal from './components/PromoModal.jsx';
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
@@ -2627,13 +2627,6 @@ function CatalogScreen({ onOpenTree, catalog, loading, error, retry, category, s
 
 // ============ APP ============
 export default function App() {
-  const reduced=useReducedMotion()
-  const [intro,setIntro]=useState(true)
-  const [launched,setLaunched]=useState(false)
-  useEffect(()=>{
-    const timer=setTimeout(()=>setIntro(false),reduced?0:1880)
-    return ()=>clearTimeout(timer)
-  },[reduced])
   useEffect(()=>{
     const touch=e=>{if(e.target.closest?.('button:not(:disabled)'))haptic()}
     document.addEventListener('click',touch)
@@ -3023,11 +3016,6 @@ const fileRef = useRef(null);
     } catch { showToast('Не удалось прочитать фото. Выбери другое.'); }
   };
   
-  useEffect(()=>{
-    if(intro||!user||launched)return
-    const timer=setTimeout(()=>setLaunched(true),200)
-    return ()=>clearTimeout(timer)
-  },[intro,!!user,launched])
   if (startupError) return (
     <main className="studio-page club min-h-screen flex flex-col justify-center text-center">
       <section role="alert" className="club-panel">
@@ -3040,7 +3028,7 @@ const fileRef = useRef(null);
       </section>
     </main>
   );
-  if (!user || !launched) return <SplashScreen ready={!!user&&!intro} />;
+  if (!user) return <div role="status" className="sr-only">Загрузка…</div>;
   if (maintenance.on && !user.is_admin) return <MaintenanceScreen text={maintenance.text} />;
   if (showOnboarding) return <Onboarding onDone={finishOnboarding} />;
   if (showPersonalization) return <PersonalizationTest user={user} onDone={finishPersonalization} onToast={showToast} />;
