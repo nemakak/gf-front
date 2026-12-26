@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useState,useRef,useLayoutEffect} from 'react'
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion'
 import {postApi} from '../api'
 import {spring} from './StyleRoom'
@@ -17,7 +17,7 @@ function Charm({shape,size=23}){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[shape]}/></svg>
 }
 const spots=[[50,23],[37,37],[62,38],[27,55],[50,51],[72,56],[17,76],[38,70],[61,70],[83,76],[49,85],[69,89]]
-function Fir({toys=[],onPick}){
+function Fir({toys=[],onPick,flying}){
  return <div className="fir">
  <svg viewBox="0 0 320 360" fill="none" stroke="#e3c57c" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
   <defs><linearGradient id="silk" x2="1" y2="1"><stop stopColor="#497f62" stopOpacity=".4"/><stop offset="1" stopColor="#09251c" stopOpacity=".2"/></linearGradient></defs>
@@ -29,7 +29,7 @@ function Fir({toys=[],onPick}){
   <path d="m160 4 5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1Z" fill="#e3c57c" className="tree-star"/>
   {Array.from({length:44},(_,i)=><circle key={i} cx={14+(i*83)%293} cy={21+(i*47)%299} r={i%3===0?1.9:.9} fill="#f3e5ab" opacity=".65"/>)}
  </svg>
- {toys.map((t,i)=><motion.button key={t.n} layoutId={'toy'+t.n} aria-label={'Игрушка '+t.n} style={{left:spots[i][0]+'%',top:spots[i][1]+'%'}} className="ornament" disabled={t.hidden} onClick={()=>onPick(i)} whileHover={{scale:1.13}} transition={spring}>
+ {toys.map((t,i)=><motion.button key={t.n} layoutId={'toy'+t.n} aria-label={'Игрушка '+t.n} style={{left:spots[i][0]+'%',top:spots[i][1]+'%'}} data-toy={t.n} data-locked={t.locked} className="ornament" whileTap={{scale:1.2}} animate={{opacity:flying===t.n?0:1}} disabled={t.hidden} onClick={()=>onPick(i)} whileHover={{scale:1.13}} transition={spring}>
  <span style={{animationDelay:-i*.37+'s'}}><Charm shape={t.locked?6:t.shape}/></span></motion.button>)}
  </div>
 }
@@ -52,20 +52,35 @@ export default function Wishes({onBack,initial}){
  const [busy,wait]=useState(false),[error,warn]=useState(''),[shape,choose]=useState(0),[text,write]=useState('')
  const [anonymous,hide]=useState(false),[seal,lock]=useState(false)
  const still=useReducedMotion()
+ const [date,setDate]=useState('jan'),[flight,fly]=useState(null)
+ const root=useRef(null)
+ const now=new Date(Date.now()+10800000)
+ const decYear=now.getUTCFullYear()+Number(now.getUTCMonth()===11&&now.getUTCDate()>=25)
+ useLayoutEffect(()=>{
+   if(!flight||flight.end)return
+   const dest=root.current.querySelector('[data-toy="'+flight.n+'"]')
+   if(!dest){fly(null);return}
+   const r=dest.getBoundingClientRect()
+   fly({...flight,end:[r.left+r.width/2,r.top+r.height/2]})
+ },[flight])
+
  async function run(fn){
    if(busy)return
    wait(true);warn('')
    try{await fn()}catch(e){warn(e.message||'Попробуй ещё раз')}finally{wait(false)}
  }
  async function load(page=0,action='view'){
-   const d=await call({slug,page,action,seal})
-   set({...d,offset:d.now-Date.now()})
+   const d=await call({slug,page,action,seal,date})
+   set({...d,offset:d.now-Date.now()});return d
  }
  useEffect(()=>{set(null);run(()=>load())},[slug])
  const toys=data?.toys||[],toy=toys[modal],forced=data?.open>data?.now
  const add=()=>run(async()=>{
+   const start=root.current.querySelector('.shapes [aria-pressed=true]').getBoundingClientRect()
    const r=await call({slug:data.slug,action:'add',text,shape,anonymous,seal})
-   await load(Math.floor((r.n-1)/12));show(null);write('')
+   await load(Math.floor((r.n-1)/12))
+   if(!still)fly({n:r.n,x:start.left+start.width/2,y:start.top+start.height/2})
+   show(null);write('')
  })
  const share=()=>run(async()=>{
    const fallback=()=>tg().openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(data.link)+'&text='+encodeURIComponent('Повесь игрушку с пожеланием на мою ёлку ✨'))
@@ -73,22 +88,38 @@ export default function Wishes({onBack,initial}){
      const r=await call({action:'share',slug:data.slug});tg().shareMessage(r.prepared)
    }catch{fallback()}
  })
- const next=n=>show((modal+n+toys.length)%toys.length)
+ const next=step=>run(async()=>{
+   const index=(toy.n-1+step+data.count)%data.count
+   if(Math.floor(index/12)!==data.page)await load(Math.floor(index/12))
+   show(index%12)
+ })
  const toggle=(label,v,change,disabled=false)=><label className="wish-switch">{label}<input type="checkbox" checked={v} disabled={disabled} onChange={e=>change(e.target.checked)}/></label>
- return <main className="wishes">
+ return <main className={'wishes'+(flight?' hanging':'')} ref={root}>
+  {flight?.end&&<motion.span className="flying-charm" initial={{x:flight.x,y:flight.y}}
+   animate={{x:[flight.x,(flight.x+flight.end[0])/2+28,flight.end[0]],y:[flight.y,flight.end[1]-48,flight.end[1]],scale:[1,1.35,.88]}}
+   transition={{duration:.62,ease:'easeInOut'}} onAnimationComplete={()=>fly(null)}><Charm shape={shape}/></motion.span>}
   <button className="sr-back" onClick={onBack}>← Назад</button>
   <h1 className="studio-title">Ёлка желаний</h1>
-  <p>{!data?'Загрузка…':data.empty?'Собери пожелания от друзей':data.mine?'Друзей с игрушками · '+data.friends:'Оставь пожелание другу'}</p>
+  <p>{!data?'Загрузка…':data.empty?'Собери пожелания от друзей':data.mine?'Собери пожелания от друзей':'Оставь пожелание другу'}</p>
   {data&&<motion.section initial={{opacity:0,scale:still?1:.94}} animate={{opacity:1,scale:1}} transition={spring}>
-    <Fir toys={toys} onPick={show}/>
-    {data.empty?<>{toggle('Открыть все пожелания 1 января, мск',seal,lock)}
+    <Fir toys={toys} onPick={show} flying={flight?.n}/>
+    {data.empty?<><label className="wish-date">Открыть пожелания
+    <select value={seal?date:'now'} onChange={e=>{lock(e.target.value!=='now');setDate(e.target.value)}}>
+      <option value="now">Сразу</option><option value="jan">1 января {now.getUTCFullYear()+1}</option><option value="dec">25 декабря {decYear}</option>
+    </select></label>{seal&&<p>В полночь по Москве</p>}
     <button className="club-action" disabled={busy} onClick={()=>run(async()=>{await load(0,'create');lock(false)})}>Создать ёлку</button></>:<>
     <div className="tree-pager"><button aria-label="Назад по ёлкам" disabled={!data.page||busy} onClick={()=>run(()=>load(data.page-1))}>‹</button>
-    <div>Игрушек на ёлке · {data.count}<progress max="12" value={toys.length}/>{data.count>12&&<small>Страница {data.page+1} из {Math.ceil(data.count/12)}</small>}</div>
+    <div>На ёлке уже {data.count} {data.count%10===1&&data.count%100!==11?'игрушка':[2,3,4].includes(data.count%10)&&![12,13,14].includes(data.count%100)?'игрушки':'игрушек'}<progress max="12" value={toys.length}/>{data.count>12&&<small>Страница {data.page+1} из {Math.ceil(data.count/12)}</small>}</div>
     <button aria-label="Вперёд по ёлкам" disabled={(data.page+1)*12>=data.count||busy} onClick={()=>run(()=>load(data.page+1))}>›</button></div>
-    {data.mine&&<button className="club-action" disabled={busy} onClick={share}>Поделиться ёлкой</button>}
-    {!data.own?<button className={data.mine?'club-link':'club-action'} disabled={busy} onClick={()=>show('new')}>Повесить игрушку</button>:<p className="mt-4">Твоя игрушка на ёлке</p>}
+    {data.mine&&<><p>Друзей с игрушками · {data.friends}</p>
+      <button className="club-action ruby" disabled={busy} onClick={share}>Поделиться ёлкой</button></>}
+    {!data.own?<button className="club-action hang-action" disabled={busy} onClick={()=>show('new')}>Повесить игрушку</button>:<p className="mt-4">Твоя игрушка на ёлке</p>}
     {data.mine&&tg()?.isVersionAtLeast?.('7.8')&&<button className="club-link" onClick={()=>tg().shareToStory('https://app8657056616.tgcloud.ai/wish-card.jpg',{text:'Повесь игрушку с пожеланием '+data.link,widget_link:{url:data.link,name:'Моя ёлка'}})}>В историю ↗</button>}
+    {data.mine&&<details className="wish-social"><summary>Пригласить друзей · Telegram и TikTok</summary>
+      <button className="club-link" onClick={()=>tg().openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(data.link)+'&text='+encodeURIComponent('Тебя приглашают на ёлку желаний'))}>Отправить ссылку в Telegram ↗</button>
+      <p>Сними свою ёлку для TikTok с тегом #StyleRoomWishTree. Добавь ссылку в профиль.</p>
+      <input aria-label="Ссылка на ёлку" readOnly value={data.link} onFocus={e=>e.target.select()}/>
+    </details>}
     {!data.mine&&<button className="club-link" onClick={()=>setSlug('')}>Моя ёлка →</button>}
     </>}
   </motion.section>}
@@ -98,14 +129,14 @@ export default function Wishes({onBack,initial}){
     <button className="wish-close" aria-label="Закрыть" disabled={busy} onClick={()=>show(null)}>×</button>
     {modal==='new'?<>
     <h2>Повесить игрушку</h2>
-    <div className="shapes">{names.map((name,i)=><motion.button aria-label={name} aria-pressed={i===shape} key={i} layoutId={shape===i?'toy'+(data.count+1):undefined} onClick={()=>choose(i)}><Charm shape={i}/></motion.button>)}</div>
+    <div className="shapes">{names.map((name,i)=><motion.button aria-label={name} aria-pressed={i===shape} key={i} disabled={busy} onClick={()=>choose(i)}><Charm shape={i}/></motion.button>)}</div>
     <textarea placeholder="Напиши пожелание…" maxLength={220} value={text} onChange={e=>write(e.target.value)}/>
     <p>{text.length} / 220 · Текст увидит только владелец и ты</p>
-    {toggle('Скрыть имя от владельца',anonymous,hide)}
-    {toggle('Запечатать до 1 января, мск',forced||seal,lock,forced)}
-    <button className="club-action" disabled={busy||!text.trim()} onClick={add}>Повесить на ёлку</button>
+    {toggle('Анонимно',anonymous,hide)}
+    {toggle(forced?'До '+new Date(data.open).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric'}):'Запечатать до 1 января',forced||seal,lock,forced)}
+    <button className="club-action ruby" disabled={busy||!text.trim()} onClick={add}>Повесить на ёлку</button>
     </>:toy&&<motion.div key={toy.n} className="wish-read" drag="x" dragConstraints={{left:0,right:0}} onDragEnd={(_,d)=>{if(Math.abs(d.offset.x)>45)next(d.offset.x<0?1:-1)}} initial={{opacity:0}} animate={{opacity:1}}>
-    <motion.div layoutId={'toy'+toy.n} transition={spring}><Charm size={48} shape={toy.locked?6:toy.shape}/></motion.div>
+    <motion.div key={String(toy.locked)} initial={still?false:{scale:.65,rotateY:-75}} animate={{scale:1,rotateY:0}} layoutId={'toy'+toy.n} transition={spring}><Charm size={48} shape={toy.locked?6:toy.shape}/></motion.div>
     {toy.locked?<Timer until={toy.open} offset={data.offset} onOpen={()=>run(()=>load(data.page))}/>:toy.text?<motion.blockquote key="opened" initial={{opacity:0,scale:still?1:.88}} animate={{opacity:1,scale:1}} transition={spring}>{toy.text}<p>{toy.name||'Анонимно'}</p></motion.blockquote>:<p>{toy.hidden?'Скрыто':'Только для владельца ёлки'}</p>}
     <div className="tree-pager"><button onClick={()=>next(-1)}>‹</button>{toy.n} / {data.count}<button onClick={()=>next(1)}>›</button></div>
     {data.mine&&toy.text&&<button disabled={busy} onClick={()=>run(async()=>{await call({action:'report',slug:data.slug,n:toy.n});await load(data.page);show(null)})}>Скрыть и пожаловаться</button>}

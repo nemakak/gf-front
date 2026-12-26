@@ -1,5 +1,5 @@
 import Wishes from './components/Wishes'
-import {motion} from 'framer-motion';
+import {motion,useReducedMotion} from 'framer-motion';
 import {Avatar,Crown,Offers,SplashScreen,Page,spring} from './components/StyleRoom';
 import PromoModal from './components/PromoModal.jsx';
 import { createPortal } from 'react-dom';
@@ -686,7 +686,7 @@ function BottomNav({ active, onChange }) {
       {tabs.map(([key, label, icon]) => (
         <button key={key} aria-current={active === key ? 'page' : undefined}
           onClick={() => { haptic(); onChange(key); }}>
-          {active===key && <motion.span layoutId="currentTab" className="tab-light" transition={{type:'spring',stiffness:380,damping:34}}/>}
+          {active===key && <motion.span layoutId="currentTab" className="tab-light" transition={spring}/>}
           <StudioIcon name={icon} size={22}/>
           {label}
         </button>
@@ -2627,6 +2627,13 @@ function CatalogScreen({ onOpenTree, catalog, loading, error, retry, category, s
 
 // ============ APP ============
 export default function App() {
+  const reduced=useReducedMotion()
+  const [intro,setIntro]=useState(true)
+  const [launched,setLaunched]=useState(false)
+  useEffect(()=>{
+    const timer=setTimeout(()=>setIntro(false),reduced?0:1880)
+    return ()=>clearTimeout(timer)
+  },[reduced])
   useEffect(()=>{
     const touch=e=>{if(e.target.closest?.('button:not(:disabled)'))haptic()}
     document.addEventListener('click',touch)
@@ -2754,8 +2761,8 @@ const fileRef = useRef(null);
         api(`/api/banner`).then(r => r.body).then(b => { if (b.success && b.banner) setBanner(b.banner); }).catch(() => {});
         api(`/api/subscriptions`).then(r => r.body).then(s => { if (s.success && s.items) setSubs(s.items); }).catch(() => {});
         if (d.one_time_message) setOneTimeMsg(d.one_time_message);
-        if (!d.user.onboarded && localStorage.getItem('gf_onboarded') !== '1') setShowOnboarding(true);
-        else if (!d.user.personalized && !/(?:^|_)p\d{5,12}(?:_|$)/.test(sp)) setShowPersonalization(true); // у пришедших по ссылке на вещь тест не мешает
+        if (!tree && !d.user.onboarded && localStorage.getItem('gf_onboarded') !== '1') setShowOnboarding(true);
+        else if (!tree && !d.user.personalized && !/(?:^|_)p\d{5,12}(?:_|$)/.test(sp)) setShowPersonalization(true); // у пришедших по ссылке на вещь тест не мешает
       } else setStartupError(d.error || 'Не удалось войти в Style Room.');
     }).catch(error => {
       if (controller.signal.aborted) return;
@@ -3016,6 +3023,11 @@ const fileRef = useRef(null);
     } catch { showToast('Не удалось прочитать фото. Выбери другое.'); }
   };
   
+  useEffect(()=>{
+    if(intro||!user||launched)return
+    const timer=setTimeout(()=>setLaunched(true),200)
+    return ()=>clearTimeout(timer)
+  },[intro,!!user,launched])
   if (startupError) return (
     <main className="studio-page club min-h-screen flex flex-col justify-center text-center">
       <section role="alert" className="club-panel">
@@ -3028,7 +3040,7 @@ const fileRef = useRef(null);
       </section>
     </main>
   );
-  if (!user) return <SplashScreen />;
+  if (!user || !launched) return <SplashScreen ready={!!user&&!intro} />;
   if (maintenance.on && !user.is_admin) return <MaintenanceScreen text={maintenance.text} />;
   if (showOnboarding) return <Onboarding onDone={finishOnboarding} />;
   if (showPersonalization) return <PersonalizationTest user={user} onDone={finishPersonalization} onToast={showToast} />;

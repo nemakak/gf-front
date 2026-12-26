@@ -34,7 +34,7 @@ export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, trie
   }, [user?.tg_id]);
 
   const visible = useMemo(
-    () => subs.filter(sub => !(sub.id === 'secret' && user?.secret_bought)),
+    () => subs.filter(sub => !(sub.id === 'secret' && user?.secret_bought)).sort((a,b)=>Number(b.id==="secret")-Number(a.id==="secret")),
     [subs, user?.secret_bought]
   );
 
@@ -78,9 +78,10 @@ export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, trie
       const count=Number(sub.tries||0)+Number(sub.own_tries||0)
       const savings=sub.price_old>sub.price?Math.round(100*(1-sub.price/sub.price_old)):0
       const days=sub.duration_days??30
-      return <section className="club-panel plan" key={sub.id}>
-        <div className="flex items-center justify-between gap-2"><h2>{sub.name}</h2>
-          {savings>0?<span className="discount">−{savings}%</span>:sub.id===bestId&&<small>Выгодно</small>}</div>
+      const holiday=sub.id==='secret'||/новогод/i.test(sub.name)
+      return <section className={'club-panel plan'+(holiday?' ice':'')} key={sub.id}>
+        <div className="flex items-center justify-between gap-2"><h2>{holiday?'Новогодняя':sub.name}</h2>
+          {holiday?<span className="discount">Выгодно</span>:savings>0?<span className="discount">−{savings}%</span>:sub.id===bestId&&<small>Выгодно</small>}</div>
         <div className="cost">{sub.price} ★ <span>{days===30?'/ мес.':days?'/ '+days+' дн.':'за набор'}</span></div>
         {sub.subtitle&&<p>{sub.subtitle}</p>}
         <ul><li>Примерок · {count}</li>
