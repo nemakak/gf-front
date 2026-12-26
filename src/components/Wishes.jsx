@@ -1,3 +1,4 @@
+import {Letters,Santa} from './WinterGame'
 import {useEffect,useState,useRef,useLayoutEffect} from 'react'
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion'
 import {postApi} from '../api'
@@ -48,6 +49,7 @@ const call=async body=>{
  return data
 }
 export default function Wishes({onBack,initial}){
+ const [santa,switchMode]=useState(()=>new URLSearchParams(location.search).get('santa')==='1')
  const [slug,setSlug]=useState(initial),[data,set]=useState(null),[modal,show]=useState(null)
  const [busy,wait]=useState(false),[error,warn]=useState(''),[shape,choose]=useState(0),[text,write]=useState('')
  const [anonymous,hide]=useState(false),[seal,lock]=useState(false)
@@ -82,11 +84,9 @@ export default function Wishes({onBack,initial}){
    if(!still)fly({n:r.n,x:start.left+start.width/2,y:start.top+start.height/2})
    show(null);write('')
  })
- const share=()=>run(async()=>{
-   const fallback=()=>tg().openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(data.link)+'&text='+encodeURIComponent('Повесь игрушку с пожеланием на мою ёлку ✨'))
-   try{if(!tg()?.shareMessage)return fallback()
-     const r=await call({action:'share',slug:data.slug});tg().shareMessage(r.prepared)
-   }catch{fallback()}
+ const share=()=>tg().openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(data.link)+'&text='+encodeURIComponent('Тебя приглашают на ёлку желаний'))
+ const postcard=()=>run(async()=>{
+   try{const r=await call({action:'share',slug:data.slug});tg().shareMessage(r.prepared)}catch{share()}
  })
  const next=step=>run(async()=>{
    const index=(toy.n-1+step+data.count)%data.count
@@ -100,8 +100,11 @@ export default function Wishes({onBack,initial}){
    transition={{duration:.62,ease:'easeInOut'}} onAnimationComplete={()=>fly(null)}><Charm shape={shape}/></motion.span>}
   <button className="sr-back" onClick={onBack}>← Назад</button>
   <h1 className="studio-title">Ёлка желаний</h1>
+  <div className="game-tabs"><button aria-pressed={!santa} onClick={()=>switchMode(false)}>Ёлка</button><button aria-pressed={santa} onClick={()=>switchMode(true)}>Тайный Санта</button></div>
+  {santa?<Santa call={call}/>:<>
   <p>{!data?'Загрузка…':data.empty?'Собери пожелания от друзей':data.mine?'Собери пожелания от друзей':'Оставь пожелание другу'}</p>
   {data&&<motion.section initial={{opacity:0,scale:still?1:.94}} animate={{opacity:1,scale:1}} transition={spring}>
+    {!data.empty&&<Letters key={data.slug} data={data} call={call} share={share}/>}
     <Fir toys={toys} onPick={show} flying={flight?.n}/>
     {data.empty?<><label className="wish-date">Открыть пожелания
     <select value={seal?date:'now'} onChange={e=>{lock(e.target.value!=='now');setDate(e.target.value)}}>
@@ -111,12 +114,12 @@ export default function Wishes({onBack,initial}){
     <div className="tree-pager"><button aria-label="Назад по ёлкам" disabled={!data.page||busy} onClick={()=>run(()=>load(data.page-1))}>‹</button>
     <div>На ёлке уже {data.count} {data.count%10===1&&data.count%100!==11?'игрушка':[2,3,4].includes(data.count%10)&&![12,13,14].includes(data.count%100)?'игрушки':'игрушек'}<progress max="12" value={toys.length}/>{data.count>12&&<small>Страница {data.page+1} из {Math.ceil(data.count/12)}</small>}</div>
     <button aria-label="Вперёд по ёлкам" disabled={(data.page+1)*12>=data.count||busy} onClick={()=>run(()=>load(data.page+1))}>›</button></div>
-    {data.mine&&<><p>Друзей с игрушками · {data.friends}</p>
-      <button className="club-action ruby" disabled={busy} onClick={share}>Поделиться ёлкой</button></>}
-    {!data.own?<button className="club-action hang-action" disabled={busy} onClick={()=>show('new')}>Повесить игрушку</button>:<p className="mt-4">Твоя игрушка на ёлке</p>}
+    {data.mine&&<><p>Друзей уже повесили игрушки · {data.friends}</p>
+      <button className={data.own?"club-action ruby":"club-link"} disabled={busy} onClick={share}>Поделиться ёлкой</button></>}
+    {!data.own?<button className="club-action ruby hang-action" disabled={busy} onClick={()=>show('new')}>Повесить игрушку</button>:<p className="mt-4">Твоя игрушка на ёлке</p>}
     {data.mine&&tg()?.isVersionAtLeast?.('7.8')&&<button className="club-link" onClick={()=>tg().shareToStory('https://app8657056616.tgcloud.ai/wish-card.jpg',{text:'Повесь игрушку с пожеланием '+data.link,widget_link:{url:data.link,name:'Моя ёлка'}})}>В историю ↗</button>}
     {data.mine&&<details className="wish-social"><summary>Пригласить друзей · Telegram и TikTok</summary>
-      <button className="club-link" onClick={()=>tg().openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(data.link)+'&text='+encodeURIComponent('Тебя приглашают на ёлку желаний'))}>Отправить ссылку в Telegram ↗</button>
+      {tg()?.shareMessage&&<button className="club-link" onClick={postcard}>Отправить открытку в Telegram ↗</button>}
       <p>Сними свою ёлку для TikTok с тегом #StyleRoomWishTree. Добавь ссылку в профиль.</p>
       <input aria-label="Ссылка на ёлку" readOnly value={data.link} onFocus={e=>e.target.select()}/>
     </details>}
@@ -124,14 +127,15 @@ export default function Wishes({onBack,initial}){
     </>}
   </motion.section>}
   {error&&modal===null&&<button role="alert" onClick={()=>run(()=>load())}>{error} · Повторить</button>}
+  </>}
   <AnimatePresence>{modal!==null&&<motion.div className="wish-shade" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.2}} onClick={()=>!busy&&show(null)}>
    <motion.section role="dialog" aria-modal="true" className="wish-sheet" initial={{y:still?0:'100%'}} animate={{y:0}} exit={{y:still?0:'100%'}} transition={spring} onClick={e=>e.stopPropagation()}>
     <button className="wish-close" aria-label="Закрыть" disabled={busy} onClick={()=>show(null)}>×</button>
     {modal==='new'?<>
     <h2>Повесить игрушку</h2>
     <div className="shapes">{names.map((name,i)=><motion.button aria-label={name} aria-pressed={i===shape} key={i} disabled={busy} onClick={()=>choose(i)}><Charm shape={i}/></motion.button>)}</div>
-    <textarea placeholder="Напиши пожелание…" maxLength={220} value={text} onChange={e=>write(e.target.value)}/>
-    <p>{text.length} / 220 · Текст увидит только владелец и ты</p>
+    <textarea placeholder="Напиши пожелание…" maxLength={500} value={text} onChange={e=>write(e.target.value)}/>
+    <p>{text.length} / 500 · Текст увидит только владелец и ты</p>
     {toggle('Анонимно',anonymous,hide)}
     {toggle(forced?'До '+new Date(data.open).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric'}):'Запечатать до 1 января',forced||seal,lock,forced)}
     <button className="club-action ruby" disabled={busy||!text.trim()} onClick={add}>Повесить на ёлку</button>

@@ -2646,7 +2646,7 @@ export default function App() {
   const [oneTimeMsg, setOneTimeMsg] = useState(null);
   const [tab, setTab] = useState('catalog');
   const [tree,setTree]=useState(()=>new URLSearchParams(location.search).get('tree')||'')
-  const [screen, setScreen] = useState(tree?'tree':null);
+  const [screen, setScreen] = useState(tree||location.search.includes('santa=1')?'tree':null);
   const [promoModal, setPromoModal] = useState(false);
   const [previousTab, setPreviousTab] = useState('catalog');
   const [catalog, setCatalog] = useState([]);

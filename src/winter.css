@@ -80,16 +80,16 @@ button{transition:transform .18s ease,background-color .2s ease}
 .wish-sheet .shapes button{width:clamp(39px,11vw,44px)}
 
 /* Рубиновые акценты и свет на стекле */
-:root{--ruby:linear-gradient(135deg,#d92b2b,#b01e1e);--ice:linear-gradient(116deg,#d92b2b,#1e3a8a)}
+:root{--ruby:linear-gradient(135deg,#a81d1d,#7a1414);--ice:linear-gradient(116deg,#a81d1d,#1e3a8a)}
 .launch>svg,.tree-star{filter:drop-shadow(0 0 13px #e3c57c55)}
 .launch h1{color:#f7f5ef}
 #root .offers button:first-child{
  flex-basis:192px;display:flex;flex-direction:column;justify-content:flex-end;
- background:radial-gradient(ellipse at 85% 50%,#fa98554a,transparent 58%),linear-gradient(120deg,#75161e,#b01e1e 58%,#860e1b)!important;
+ background:radial-gradient(ellipse at 85% 50%,#fa985527,transparent 58%),linear-gradient(120deg,#75161e,#7a1414 58%,#70151b)!important;
  border-color:#ffce884d;color:#fff
 }
 .offers button:first-child svg{position:absolute;right:-12px;top:-3px;width:104px;filter:drop-shadow(0 3px 6px #47100e80)}
-.offers button:first-child b{max-width:108px;white-space:normal;font:800 18px/1.12 Manrope,sans-serif;letter-spacing:-.03em}
+.offers button:first-child b{max-width:108px;white-space:normal;font:800 18px/1.12 'Manrope Variable',sans-serif;letter-spacing:-.03em}
 .offers button:first-child span{color:#ffdfc8;margin-top:8px}
 .offers button:first-child:after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#fff6c1 1px,transparent 1.4px) 2px 3px/31px 37px;opacity:.28;z-index:-1}
 .studio-categories [aria-pressed=true],.studio-like[aria-pressed=true],.studio-product-actions button,.tab-light,.discount,.wish-switch input:checked,.shapes [aria-pressed=true],#root .wishes .ruby{
@@ -99,8 +99,8 @@ button{transition:transform .18s ease,background-color .2s ease}
 .studio-product-actions button{letter-spacing:.08em;font-weight:800}
 #root .plans .plan{position:relative;overflow:hidden;padding:22px;border-color:#e3c57c42}
 #root .plans .plan.ice{
- background:radial-gradient(ellipse at 0% 104%,#130b25ba,transparent 78%),linear-gradient(120deg,#d92b2b,#792950 44%,#1e3a8a)!important;
- box-shadow:0 0 26px #4263db33,-5px 0 22px #d92b2b21,inset 0 0 24px #dceaff15;
+ background:radial-gradient(ellipse at 0% 104%,#130b25ba,transparent 78%),linear-gradient(120deg,#a81d1d,#792950 44%,#1e3a8a)!important;
+ box-shadow:0 0 26px #4263db33,-5px 0 22px #a81d1d21,inset 0 0 24px #dceaff15;
  border-color:#e3c57c9c
 }
 .plan:not(.ice):before{content:'';position:absolute;inset:0 0 auto;height:3px;background:var(--ice)}
@@ -124,3 +124,38 @@ body .plans .ice p,.ice .cost span{color:#f6eaf2}
  @keyframes shakeFir{30%{transform:rotate(2deg)}72%{transform:rotate(-1.6deg)}}
 }
 @media(prefers-reduced-motion:reduce){.ornament span,.launch small{animation:none}}
+
+/* Общие стили игры */
+:root{--ui-font:'Manrope Variable',sans-serif}
+#root :where(*):not(.studio-product,.studio-product *){font-family:var(--ui-font)!important}
+#root :is(h1,h2,h3,h4,.studio-title,.sr-h2,.sr-num,.launch h1,select):not(.studio-product *){
+ font-family:'Manrope Variable',sans-serif!important;font-weight:800;font-style:normal;text-shadow:none!important;letter-spacing:-.035em
+}
+#root .wishes h1{line-height:1.15}
+#root .wishes .fir{width:min(100%,306px,36dvh);margin:8px auto}
+.wishes .game-tabs,.game-bar,.word,.tree-heart,.game-info>div,.santa>div{display:flex;align-items:center;justify-content:center;gap:8px}
+.wishes .game-tabs{width:max-content;margin:12px auto;padding:4px;border-radius:22px;background:#ffffff0a}
+.game-tabs button,.santa>div button{font-size:13px;font-weight:700;color:var(--muted);padding:8px 16px;border-radius:18px}
+.game-tabs [aria-pressed=true]{color:white;background:var(--ruby)}
+.game-bar{margin:12px auto 0;gap:16px}
+.word,.tree-heart,.game-info button:not(.club-action){font-size:14px;color:var(--gold);font-weight:700;min-height:40px}
+.tree-heart:disabled{opacity:1}
+.word{gap:4px}
+.word small{margin-right:4px;color:#c0d0c9}
+.word b{height:32px;width:26px;line-height:32px;border-radius:8px;background:#ffffff09;color:#9bb0a7;border:var(--line)}
+.word b[data-earned=true]{background:var(--metal);color:#071814}
+.word span{margin-left:4px}
+.game-info,.santa{margin:12px auto;padding:16px;border:var(--line);border-radius:20px;background:var(--glass);backdrop-filter:blur(16px)}
+.game-info p,.santa p{font-size:13px;line-height:1.55;margin:8px 0}
+.game-info b,.santa>svg{color:var(--gold)}
+.game-info>div{justify-content:space-around}
+.santa{padding:24px 16px}
+.santa>svg{margin:0 auto 16px}
+.santa h2{font-size:22px}
+.santa textarea{width:100%;margin-top:12px;padding:16px;min-height:140px;font-size:16px}
+.santa textarea:focus{outline:1px solid var(--gold)}
+.santa blockquote{margin:24px 0;font-size:19px;overflow-wrap:anywhere}
+.santa>div{flex-wrap:wrap}
+.santa>div button{color:var(--gold);border:var(--line)}
+.wishes .club-link{padding-block:10px}
+.wishes .wish-social{overflow-wrap:anywhere}

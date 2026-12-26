@@ -12,7 +12,7 @@ function HolidayFir({intro=false}){
     {[[74,55],[90,75],[61,90],[99,106]].map(([x,y],i)=>
       <motion.g key={x} initial={animate?{scale:0}:false} animate={{scale:1}}
         transition={{type:'spring',stiffness:360,damping:12,delay:1.33+i*.09}}>
-        <circle cx={x} cy={y} r="6" fill={i===2?'#e3c57c':'#d92b2b'} stroke="#ffdda0" strokeWidth="1"/>
+        <circle cx={x} cy={y} r="6" fill={i===2?'#e3c57c':'#a81d1d'} stroke="#ffdda0" strokeWidth="1"/>
         <circle cx={x-2} cy={y-2} r="1.5" fill="#fff" stroke="none"/>
       </motion.g>)}
   </motion.g>
