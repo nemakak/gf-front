@@ -38,7 +38,7 @@ export function Offers({onOpenTree,referral,banner,hasActiveSub,onOpenClub,onOpe
 export const spring={type:'spring',stiffness:220,damping:26}
 export function Page({children}){
   const reduced=useReducedMotion()
-  return <motion.div className="winter-page" initial={{opacity:0,x:reduced?0:10}} animate={{opacity:1,x:0}} transition={spring}>{children}</motion.div>
+  return <motion.div className="winter-page" initial={reduced?false:{opacity:.86}} animate={{opacity:1}} transition={{duration:.12}}>{children}</motion.div>
 }
 export function Winter(){
   return <div className="winter" aria-hidden="true">

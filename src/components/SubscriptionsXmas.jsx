@@ -68,7 +68,7 @@ export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, trie
 
   return (<main className="plans studio-page">
     <button className="sr-back" onClick={onBack}>← Назад</button>
-    <p className="sr-eyebrow">Style Room</p><h1 className="studio-title">Подписки</h1>
+    <p className="sr-eyebrow">GF Style Room</p><h1 className="studio-title">Подписки</h1>
     {mySub&&<section className="club-panel">
       <b>{mySub.name} · осталось {mySub.tries_left} из {mySub.tries_total}</b>
       <p>До окончания подписки</p><Remaining expires={mySub.expires_at}/>
@@ -85,7 +85,7 @@ export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, trie
         <div className="cost">{sub.price} ★ <span>{days===30?'/ мес.':days?'/ '+days+' дн.':'за набор'}</span></div>
         {sub.subtitle&&<p>{sub.subtitle}</p>}
         <ul><li>Примерок · {count}</li>
-          {sub.features?.map((f,i)=><li key={i}>{f.text||String(f)}</li>)}</ul>
+          {sub.features?.map((f,i)=><li key={i}>{(f.text||String(f)).replace(/(?:GF )?Style Room/g,'GF Style Room')}</li>)}</ul>
         <button className="club-action" disabled={loadingMy} onClick={()=>handleBuy(sub)}>
           {mySub?.id===sub.id?'Продлить':days?'Оформить подписку':'Купить набор'}</button>
       </section>

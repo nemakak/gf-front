@@ -1,3 +1,4 @@
+import StudioIcon from './StudioIcon'
 import { useState } from 'react';
 
 import { postApi } from '../api.js';
@@ -23,20 +24,20 @@ export default function PromoModal({ onClose, onSuccess, onOpenSubs, onInvite, o
   return (
     <div className="sr-overlay" onClick={onClose}>
       <div className="sr-modal sr-font" onClick={(e) => e.stopPropagation()}>
-        <div className="sr-modal-emoji">🎄</div>
+        <div className="promo-mark"><StudioIcon name="gift" size={32}/></div>
         <div className="sr-h1" style={{ fontSize: 22 }}>Примерки закончились</div>
         <p className="sr-text mt-1.5 mb-5">Выбери, как получить новые</p>
 
         <div className="flex flex-col gap-2.5">
-          {onOpenSubs && <button onClick={() => { hap('medium'); onOpenSubs(); }} className="sr-btn sr-btn-ruby">👑 Оформить подписку</button>}
-          {onOpenClub && <button onClick={() => { hap('medium'); onOpenClub(); }} className="sr-btn sr-btn-gold">🎁 Бонусный клуб</button>}
-          {onInvite && <button onClick={() => { hap('medium'); onInvite(); }} className="sr-btn sr-btn-ghost">👥 Позвать друга</button>}
+          {onOpenSubs && <button onClick={() => { hap('medium'); onOpenSubs(); }} className="sr-btn sr-btn-ruby">Оформить подписку</button>}
+          {onOpenClub && <button onClick={() => { hap('medium'); onOpenClub(); }} className="sr-btn sr-btn-gold">Бонусный клуб</button>}
+          {onInvite && <button onClick={() => { hap('medium'); onInvite(); }} className="sr-btn sr-btn-ghost">Позвать друга</button>}
 
           {!codeOpen ? (
-            <button onClick={() => setCodeOpen(true)} className="sr-btn sr-btn-ghost sr-btn-sm">🎁 У меня есть промокод</button>
+            <button onClick={() => setCodeOpen(true)} className="sr-btn sr-btn-ghost sr-btn-sm">У меня есть промокод</button>
           ) : (
             <div className="animate-fade-in">
-              <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Промокод" className="sr-input" style={{ textAlign: 'center', textTransform: 'uppercase' }} />
+              <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="Промокод" autoFocus autoComplete="off" autoCorrect="off" enterKeyHint="done" onKeyDown={e=>{if(e.key==='Enter'&&!busy&&code.trim()){e.currentTarget.blur();submit()}}} placeholder="Промокод" className="sr-input" style={{ textAlign: 'center', textTransform: 'uppercase' }} />
               {error && <p className="sr-small mt-2" style={{ color: '#ffb4b4' }}>{error}</p>}
               <button onClick={submit} disabled={busy || !code.trim()} className="sr-btn sr-btn-gold sr-btn-sm mt-2.5">{busy ? 'Проверяю…' : 'Активировать'}</button>
             </div>

@@ -128,7 +128,7 @@ export default function BonusClub({ user, info, onBack, onReferrals, onBalance, 
         <section className="club-panel">
           <Gift />
           <h2>Подарок каждый день</h2>
-          <p>Открой Style Room в Telegram, чтобы получать бонусы и обменивать их на примерки.</p>
+          <p>Открой GF Style Room в Telegram, чтобы получать бонусы и обменивать их на примерки.</p>
           <a className="club-action" href="https://t.me/GFstyleroom_bot/app" target="_blank" rel="noopener noreferrer">Открыть в Telegram</a>
         </section>
       ) : !status && !error ? (

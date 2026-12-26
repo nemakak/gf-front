@@ -1,5 +1,5 @@
 import {Letters,Santa} from './WinterGame'
-import {useEffect,useState,useRef,useLayoutEffect} from 'react'
+import {memo,useEffect,useState,useRef,useLayoutEffect} from 'react'
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion'
 import {postApi} from '../api'
 import {spring} from './StyleRoom'
@@ -18,7 +18,7 @@ function Charm({shape,size=23}){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[shape]}/></svg>
 }
 const spots=[[50,23],[37,37],[62,38],[27,55],[50,51],[72,56],[17,76],[38,70],[61,70],[83,76],[49,85],[69,89]]
-function Fir({toys=[],onPick,flying}){
+const Fir=memo(function Fir({toys=[],onPick,flying}){
  return <div className="fir">
  <svg viewBox="0 0 320 360" fill="none" stroke="#e3c57c" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
   <defs><linearGradient id="silk" x2="1" y2="1"><stop stopColor="#497f62" stopOpacity=".4"/><stop offset="1" stopColor="#09251c" stopOpacity=".2"/></linearGradient></defs>
@@ -33,7 +33,7 @@ function Fir({toys=[],onPick,flying}){
  {toys.map((t,i)=><motion.button key={t.n} layoutId={'toy'+t.n} aria-label={'Игрушка '+t.n} style={{left:spots[i][0]+'%',top:spots[i][1]+'%'}} data-toy={t.n} data-locked={t.locked} className="ornament" whileTap={{scale:1.2}} animate={{opacity:flying===t.n?0:1}} disabled={t.hidden} onClick={()=>onPick(i)} whileHover={{scale:1.13}} transition={spring}>
  <span style={{animationDelay:-i*.37+'s'}}><Charm shape={t.locked?6:t.shape}/></span></motion.button>)}
  </div>
-}
+})
 function Timer({until,offset,onOpen}){
  const [sec,set]=useState(0)
  useEffect(()=>{

@@ -249,66 +249,73 @@ function shareToStory(resultUrl, product, tgId) {
 }
 
 // ============ IMAGE ============
-function ProductImage({ src, fallback, alt, className = '', thumb = false }) {
-  const [i, setI] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-  const list = useMemo(() => {
-    const L = [];
-    const add = (u) => { if (u && !L.includes(u)) L.push(u); };
-    const s = fixDrive(src); const f = fixDrive(fallback);
-    // Для карточек в сетке сначала пробуем лёгкую картинку — грузится в разы быстрее
-    if (thumb && s && /\/images\/(hq|big)\//.test(s)) add(s.replace(/\/images\/(hq|big)\//, '/images/c516x688/'));
-    if (s) add(s);
-    if (f && f !== s) add(f);
-    if (s) add(`${PROXY_URL}/?url=${encodeURIComponent(s)}`);
-    if (f && f !== s) add(`${PROXY_URL}/?url=${encodeURIComponent(f)}`);
-    const m = (s || '').match(/^(https:\/\/[^/]+)\/vol(\d+)\/part(\d+)\/(\d+)\//);
-    if (m) {
-      const host = m[1], id = m[4];
-      for (const size of ['big', 'c516x688', 'c246x328'])
-        add(`${host}/vol${m[2]}/part${m[3]}/${id}/images/${size}/1.webp`);
-    }
-
-    return L;
-  }, [src, fallback, thumb]);
-  useEffect(()=>{setLoaded(false);setI(0)},[list])
-  const url = list[i]
+const photoCache=new Map()
+function ProductImage({src,fallback,...props}){
+  return <Photo key={JSON.stringify([src,fallback])} src={src} fallback={fallback} {...props}/>
+}
+function Photo({src,fallback,alt,className='',priority=false,thumb=false}){
+  const [i,setI]=useState(0)
+  const [loaded,setLoaded]=useState(false)
+  const urls=useMemo(()=>{
+    const main=fixDrive(src),backup=fixDrive(fallback)
+    const choices=[main,backup].filter(Boolean)
+    const proxy=u=>PROXY_URL+'/?url='+encodeURIComponent(u)
+    const small=main?.replace(/\/images\/(hq|big)\//,'/images/c516x688/')
+    const candidates=[photoCache.get(src),...choices,...choices.map(proxy),small]
+    if(main?.includes('/images/'))for(const size of ['big','c246x328'])
+      candidates.push(main.replace(/\/images\/[^/]+\//,'/images/'+size+'/'))
+    return [...new Set(candidates.filter(Boolean))]
+  },[src,fallback])
+  const url=urls[i]
+  useEffect(()=>{
+    if(!priority||loaded||!url||i>=urls.length-1)return
+    const t=setTimeout(()=>setI(i+1),4500)
+    return ()=>clearTimeout(t)
+  },[priority,loaded,url,i,urls])
   if(!url)return <span className="missing-photo" role="img" aria-label="Фото недоступно"><StudioIcon name="hanger" size={40}/>Нет фото</span>
-
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      {!loaded && (
-        <div className="absolute inset-0 bg-gradient-to-br from-bgSoft via-card to-bgSoft">
-          <div className="absolute inset-0 shimmer" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-8 h-8 rounded-full border-2 border-accent/30 border-t-accent animate-spin" />
-          </div>
-        </div>
-      )}
-      <img
-        src={url}
-        alt={alt}
-        onLoad={() => setLoaded(true)}
-        onError={() => setI(i + 1)}
-        className={`object-cover bg-bgSoft w-full h-full transition-all duration-500 ${loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-105'} ${className}`}
-        loading="lazy"
-        decoding="async"
-      />
-    </div>
-  );
+  return <div className="relative w-full h-full overflow-hidden">
+    {!loaded&&<div className="photo-pending"><StudioIcon name="hanger" size={28}/></div>}
+    <img key={url} src={url} alt={alt} loading={priority||!thumb?'eager':'lazy'} decoding="async"
+      fetchpriority={priority?'high':'auto'}
+      onLoad={()=>{
+        if(photoCache.size>=240)photoCache.delete(photoCache.keys().next().value)
+        if(src)photoCache.set(src,url)
+        setLoaded(true)
+      }}
+      onError={()=>setI(i+1)}
+      className={`object-cover w-full h-full transition-opacity duration-150 ${loaded?'opacity-100':'opacity-0'} ${className}`}/>
+  </div>
 }
 
-function ProductCard({ index=0, item, onPick, selected, onToggle, liked, onLike, onTryon }) {
+function ProductGrid({items,likedIds,onPick,onLike}){
+  const [count,show]=useState(8)
+  const end=useRef(null)
+  useEffect(()=>{
+    if(!end.current)return
+    if(!window.IntersectionObserver){show(items.length);return}
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting)show(n=>n+8)
+    },{rootMargin:'520px'})
+    observer.observe(end.current)
+    return ()=>observer.disconnect()
+  },[count,items.length])
+  return <div className="grid grid-cols-2 gap-3">
+    {items.slice(0,count).map((item,index)=><ProductCard key={item.id} index={index} item={item} onPick={onPick} liked={likedIds.has(item.id)} onLike={onLike}/>)}
+    {count<items.length&&<div ref={end} aria-hidden="true"/>}
+  </div>
+}
+
+function ProductCard({ index=99, item, onPick, selected, onToggle, liked, onLike, onTryon }) {
   const title = item.name || item.description || 'Товар';
   const price = item.price ? `≈ ${String(item.price).replace(/^≈\s*/, '')}` : 'Цена на WB';
   return (
-    <motion.article className="studio-product" initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{...spring,delay:(index%6)*.035}} data-selected={!!selected}>
+    <article className="studio-product" data-selected={!!selected}>
       <button className="studio-product-open" onClick={() => { haptic(); (onToggle || onPick)(item); }}>
-        <motion.span layoutId={"garment-"+item.id} transition={spring} className="studio-photo">
-          <ProductImage thumb src={item.image_url} fallback={item.fallback_url} alt={title} className="w-full h-full" />
+        <span className="studio-photo">
+          <ProductImage thumb priority={index<4} src={item.image_url} fallback={item.fallback_url} alt={title} className="w-full h-full" />
           <span className="studio-price">{CATEGORIES.find(c=>c.key===item.category)?.label||'Образ'}</span>
           {onToggle && <span className="studio-like">{selected ? '✓' : '+'}</span>}
-        </motion.span>
+        </span>
         <span className="studio-product-title line-clamp-2">{title}</span>
       </button>
       {onLike && !onToggle && (
@@ -324,7 +331,7 @@ function ProductCard({ index=0, item, onPick, selected, onToggle, liked, onLike,
         </a>
         <button onClick={() => { haptic('medium'); (onTryon || onPick)(item); }}>Примерить</button>
       </div>
-    </motion.article>
+    </article>
   );
 }
 
@@ -423,7 +430,7 @@ function StudioLoading({ label = 'Открываем гардероб', splash =
             <circle cx="184" cy="36" r="1.75" /><circle cx="26" cy="134" r="1.6" />
           </g>
         </svg>
-        <h1>Style Room</h1>
+        <h1>GF Style Room</h1>
         <p className="studio-caption">ИИ-примерочная</p>
         <span className="studio-track" aria-hidden="true" />
         <p className="studio-status">{label}…</p>
@@ -702,7 +709,7 @@ function MaintenanceScreen({ text }) {
       <div className="text-7xl mb-8 animate-float">🚧</div>
       <h1 className="text-2xl font-btn font-bold mb-4 text-title">Ведутся работы</h1>
       <p className="text-sm text-muted2 max-w-xs leading-relaxed font-btn">{text || 'Скоро вернёмся, заходите чуть позже ✨'}</p>
-      <div className="mt-10 text-[10px] uppercase tracking-wider2 text-muted font-btn">Style Room</div>
+      <div className="mt-10 text-[10px] uppercase tracking-wider2 text-muted font-btn">GF Style Room</div>
     </div>
   );
 }
@@ -716,7 +723,7 @@ function ComingSoonScreen({ onBack, title = 'В разработке', descripti
         <div className="text-7xl mb-6 animate-float">🚧</div>
         <h1 className="text-2xl font-btn font-bold mb-3">{title}</h1>
         <p className="text-sm text-muted max-w-xs leading-relaxed font-btn mb-6">{description}</p>
-        <div className="text-[10px] uppercase tracking-wider2 text-accent font-btn">Style Room · скоро</div>
+        <div className="text-[10px] uppercase tracking-wider2 text-accent font-btn">GF Style Room · скоро</div>
       </div>
     </main>
   );
@@ -784,7 +791,7 @@ function SubscriptionsScreen({ onBack, onBuy, subs = [], user, triesPrice = 10, 
       <div className="flex items-center gap-3 mb-6">
         <button onClick={onBack} className="w-8 h-8 rounded-full border border-border2 flex items-center justify-center text-muted">←</button>
         <div>
-          <div className="text-[10px] uppercase text-muted font-btn">Style Room</div>
+          <div className="text-[10px] uppercase text-muted font-btn">GF Style Room</div>
           <div className="text-2xl font-btn font-bold">Подписки</div>
         </div>
       </div>
@@ -1331,7 +1338,7 @@ function GiftScreen({ onBack, onToast, user }) {
     finally { setLoading(false); }
   };
   const shareGift = () => {
-    const text = `🎁 Дарю тебе ${count} примерок в Style Room! Открой:`;
+    const text = `🎁 Дарю тебе ${count} примерок в GF Style Room! Открой:`;
     const url = `https://t.me/share/url?url=${encodeURIComponent(giftUrl)}&text=${encodeURIComponent(text)}`;
     window.Telegram?.WebApp?.openTelegramLink?.(url) || window.open(url, '_blank');
   };
@@ -2337,7 +2344,7 @@ function ProfileScreen({
       ) : (
         <div className="sr-panel p-4 animate-scale-in">
           <div className="flex gap-2">
-            <input value={promoCode} onChange={(e) => setPromoCode(e.target.value.toUpperCase())} placeholder="ВВЕДИ КОД" disabled={promoLoading} className="sr-input" style={{ textTransform: 'uppercase' }} />
+            <input value={promoCode} onChange={(e) => setPromoCode(e.target.value.toUpperCase())} aria-label="Промокод" enterKeyHint="done" autoComplete="off" autoCorrect="off" onKeyDown={e=>{if(e.key==='Enter'&&promoCode.trim()&&!promoLoading){e.currentTarget.blur();redeemPromo()}}} placeholder="Промокод" disabled={promoLoading} className="sr-input" style={{ textTransform: 'uppercase' }} />
             <button onClick={redeemPromo} disabled={promoLoading || !promoCode.trim()} className="sr-btn sr-btn-gold sr-btn-sm" style={{ width: 'auto' }}>{promoLoading ? '…' : 'OK'}</button>
           </div>
           <button onClick={() => { setPromoOpen(false); setPromoCode(''); }} className="sr-small mt-3">Отмена</button>
@@ -2397,10 +2404,10 @@ function SearchScreen({ onPick, likedIds, onLike }) {
       <h1 className="text-2xl font-btn font-bold mb-5">Поиск</h1>
 
       <div className="relative mb-5">
-        <input ref={inputRef} type="text" value={q}
+        <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); hideKeyboard(); } }}
-          placeholder="Пальто, костюм, платье…"
+          placeholder="Найти одежду…"
           className="w-full bg-card border border-border1 rounded-2xl pl-11 pr-12 py-3.5 text-sm outline-none focus:border-accentSoft font-btn" />
         <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
           <circle cx="11" cy="11" r="7" /><path d="m21 21-4.35-4.35" />
@@ -2429,9 +2436,7 @@ function SearchScreen({ onPick, likedIds, onLike }) {
       {!loading && results.length > 0 && (
         <>
           <div className="text-[10px] uppercase text-muted mb-3 font-btn">Найдено: <b className="text-title">{results.length}</b></div>
-          <div className="grid grid-cols-2 gap-3">
-            {results.map(item => <ProductCard key={item.id} item={item} onPick={onPick} liked={likedIds.has(item.id)} onLike={onLike} />)}
-          </div>
+          <ProductGrid key={q.trim()} items={results} onPick={onPick} likedIds={likedIds} onLike={onLike}/>
         </>
       )}
     </main>
@@ -2535,7 +2540,7 @@ function CatalogInvite({ link }) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     panelRef.current?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   }, [open]);
-  const message = 'Давай подберём образ вместе! В Style Room можно примерять одежду с Wildberries на своём фото.';
+  const message = 'Давай подберём образ вместе! В GF Style Room можно примерять одежду с Wildberries на своём фото.';
   const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(message)}`;
 
   const send = (event) => {
@@ -2614,9 +2619,7 @@ function CatalogScreen({ onOpenTree, catalog, loading, error, retry, category, s
         <EmptyState emoji="🛍" title={category === 'personal' ? 'Пока нечего показать' : 'Каталог пуст'}
           text={category === 'personal' ? 'Посмотри несколько товаров — мы подберём похожие' : 'Заходи чуть позже'} />
       ) : (
-        <div className="grid grid-cols-2 gap-3">
-          {catalog.map((item,index) => <ProductCard index={index} key={item.id} item={item} onPick={onPick} liked={likedIds.has(item.id)} onLike={onLike} />)}
-        </div>
+        <ProductGrid key={category} items={catalog} onPick={onPick} likedIds={likedIds} onLike={onLike}/>
       )}
       <BonusNotice onOpen={onOpenClub}/>
       <CatalogInvite link={inviteLink} />
@@ -2756,11 +2759,11 @@ const fileRef = useRef(null);
         if (d.one_time_message) setOneTimeMsg(d.one_time_message);
         if (!tree && !d.user.onboarded && localStorage.getItem('gf_onboarded') !== '1') setShowOnboarding(true);
         else if (!tree && !d.user.personalized && !/(?:^|_)p\d{5,12}(?:_|$)/.test(sp)) setShowPersonalization(true); // у пришедших по ссылке на вещь тест не мешает
-      } else setStartupError(d.error || 'Не удалось войти в Style Room.');
+      } else setStartupError(d.error || 'Не удалось войти в GF Style Room.');
     }).catch(error => {
       if (controller.signal.aborted) return;
       setStartupError(!tg?.Serverless?.call || error.type === 'UNAUTHORIZED'
-        ? 'Открой Style Room в обновлённом Telegram.'
+        ? 'Открой GF Style Room в обновлённом Telegram.'
         : 'Не удалось подключиться. Проверь интернет и попробуй ещё раз.');
     });
     return () => controller.abort();
@@ -2941,7 +2944,7 @@ const fileRef = useRef(null);
 
     setLoading(true);
     try {
-      const FIRST = 40; // первая порция — маленькая, чтобы карточки появились быстро
+      const FIRST = cat==='personal'?40:12; // первая порция — маленькая, чтобы карточки появились быстро
       let url = `/api/catalog?category=${encodeURIComponent(cat)}&limit=${FIRST}&seed=${seed}`;
       if (cat === 'personal') {
         url = `/api/catalog-personal?limit=${FIRST}`;
@@ -2957,7 +2960,7 @@ const fileRef = useRef(null);
 
       // остальное подгружаем тихо в фоне и дописываем в конец списка
       if (cat !== 'personal' && first.length >= FIRST) {
-        const r2 = await api(`/api/catalog?category=${encodeURIComponent(cat)}&limit=60&offset=${FIRST}&seed=${seed}`).catch(() => null);
+        const r2 = await api(`/api/catalog?category=${encodeURIComponent(cat)}&limit=${100-FIRST}&offset=${FIRST}&seed=${seed}`).catch(() => null);
         if (!r2?.ok) return;
         const d2 = r2.body;
         if (token !== catalogReqRef.current) return;
@@ -3019,7 +3022,7 @@ const fileRef = useRef(null);
   if (startupError) return (
     <main className="studio-page club min-h-screen flex flex-col justify-center text-center">
       <section role="alert" className="club-panel">
-        <h1 className="studio-title">Style Room</h1>
+        <h1 className="studio-title">GF Style Room</h1>
         <p>{startupError}</p>
         <button className="club-action" onClick={() => { setStartupError(''); setRetry(n => n + 1); }}>
           Попробовать ещё раз
@@ -3037,6 +3040,8 @@ const fileRef = useRef(null);
 
   const nav = <BottomNav active={tab} onChange={(key) => {
     if (key === 'subs' && tab !== 'subs') setPreviousTab(tab);
+    document.activeElement?.blur?.()
+    window.scrollTo({top:0,behavior:'instant'})
     setScreen(key === 'subs' ? 'subs' : null);
     setTab(key);
   }} />;
@@ -3165,7 +3170,7 @@ const fileRef = useRef(null);
         <main className="px-5 pt-5 animate-fade-in">
           <button onClick={() => setTab('catalog')} className="text-xs text-muted mb-5 font-btn">← Назад</button>
           <div className="bg-card border border-border1 rounded-2xl overflow-hidden mb-6">
-            <motion.div layoutId={"garment-"+selected.id} transition={spring} className="aspect-[4/3]"><ProductImage src={selected.image_url} fallback={selected.fallback_url} alt={selected.name} className="w-full h-full" /></motion.div>
+            <motion.div className="aspect-[4/3]"><ProductImage src={selected.image_url} fallback={selected.fallback_url} alt={selected.name} className="w-full h-full" /></motion.div>
             <div className="p-4">
               <div className="text-[10px] uppercase text-accentSoft mb-1 font-btn">{CATEGORIES.find(x => x.key === selected.category)?.label}</div>
               <div className="font-sans font-medium text-sm leading-snug">{selected.description || selected.name}</div>
