@@ -439,10 +439,10 @@ function StudioLoading({ label = 'Открываем гардероб', splash =
   );
 }
 
-function EmptyState({ emoji, title, text, cta, onCta }) {
+function EmptyState({ icon, title, text, cta, onCta }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 px-8 text-center animate-fade-in">
-      <div className="text-6xl mb-5 animate-float">{emoji}</div>
+      <div className="section-art"><StudioIcon name={icon} size={36}/></div>
       <div className="text-lg font-btn font-bold text-title mb-2">{title}</div>
       <div className="text-xs text-muted max-w-xs mb-6 leading-relaxed">{text}</div>
       {cta && <button onClick={onCta} className="px-6 py-3 rounded-2xl bg-accent text-bg text-xs font-bold uppercase tracking-wider2 active:scale-[0.98] font-btn">{cta}</button>}
@@ -598,9 +598,9 @@ function SubscriptionSuccess({ sub, subscription, onClose }) {
 
 // ============ ONBOARDING ============
 const SLIDES = [
-  { emoji: '✨', title: 'Примерь любой образ', text: 'Загрузите фото в полный рост, выберите вещь — ИИ покажет, как она сидит именно на вас' },
-  { emoji: '🛍', title: 'Готовый гардероб', text: 'Свежие находки с Wildberries каждый день' },
-  { emoji: '❤️', title: 'Сохраняй любимое', text: 'Тапни ❤️ на товаре — он уйдёт в избранное' },
+  { icon: 'spark', title: 'Примерь любой образ', text: 'Загрузите фото в полный рост, выберите вещь — ИИ покажет, как она сидит именно на вас' },
+  { icon: 'bag', title: 'Готовый гардероб', text: 'Свежие находки с Wildberries каждый день' },
+  { icon: 'heart', title: 'Сохраняй любимое', text: 'Тапни ❤️ на товаре — он уйдёт в избранное' },
 ];
 function Onboarding({ onDone }) {
   const [i, setI] = useState(0);
@@ -611,7 +611,7 @@ function Onboarding({ onDone }) {
         {SLIDES.map((_, k) => <div key={k} className={`h-[3px] rounded-full transition-all duration-300 ${k === i ? 'w-8 bg-accent' : 'w-2 bg-border2'}`} />)}
       </div>
       <div key={i} className="flex-1 flex flex-col items-center justify-center text-center animate-slide-up">
-        <div className="text-7xl mb-8 animate-float">{SLIDES[i].emoji}</div>
+        <div className="section-art"><StudioIcon name={SLIDES[i].icon} size={44}/></div>
         <h2 className="text-2xl font-btn font-bold mb-4">{SLIDES[i].title}</h2>
         <p className="text-sm text-muted2 max-w-xs leading-relaxed">{SLIDES[i].text}</p>
       </div>
@@ -1106,7 +1106,7 @@ function OwnTriesScreen({ tries, unlimited, onBack, onToast, onUsed, onNoTries }
       <div className="flex items-end justify-between gap-3 mb-5">
         <div>
           <div className="sr-eyebrow mb-1">Примерка по ссылке</div>
-          <h1 className="sr-h1">Вещь мечты</h1>
+          <h1 className="sr-h1"><span className="section-name"><StudioIcon name="bag" size={23}/>Вещь мечты</span></h1>
         </div>
         <div className="sr-chip" style={{ padding: '7px 12px' }}>✨ <span className="sr-num" style={{ fontSize: 15, color: '#F7E2A6' }}>{unlimited ? '∞' : tries}</span></div>
       </div>
@@ -1146,9 +1146,9 @@ function HistoryScreen({ onBack }) {
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       <button onClick={onBack} className="w-8 h-8 rounded-full border border-border2 flex items-center justify-center text-muted mb-5">←</button>
-      <h1 className="text-2xl font-btn font-bold mb-5">Мои примерки</h1>
+      <h1 className="text-2xl font-btn font-bold mb-5"><span className="section-name"><StudioIcon name="history" size={23}/>Мои примерки</span></h1>
       {loading && <div className="text-center py-16 text-muted text-sm font-btn">Загрузка…</div>}
-      {!loading && items.length === 0 && <EmptyState emoji="👗" title="Пока пусто" text="Сделай первую примерку — она появится здесь" />}
+      {!loading && items.length === 0 && <EmptyState icon="dress" title="Пока пусто" text="Сделай первую примерку — она появится здесь" />}
       <div className="grid grid-cols-2 gap-3">
         {items.map(it => (
           <div key={it.id} className="bg-card border border-border1 rounded-2xl overflow-hidden">
@@ -1187,7 +1187,7 @@ function FavoritesScreen({ onBack, onPick, onToast }) {
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       <button onClick={onBack} className="w-8 h-8 rounded-full border border-border2 flex items-center justify-center text-muted mb-5">←</button>
-      <h1 className="text-2xl font-btn font-bold mb-5">❤️ Избранное</h1>
+      <h1 className="text-2xl font-btn font-bold mb-5"><span className="section-name"><StudioIcon name="heart" size={23}/>Избранное</span></h1>
       <div className="relative -mx-5 mb-5">
   <div
     className="flex gap-2 overflow-x-auto no-scrollbar px-5 pb-1"
@@ -1208,7 +1208,7 @@ function FavoritesScreen({ onBack, onPick, onToast }) {
   </div>
 </div>
       {loading && <div className="text-center py-16 text-muted text-sm font-btn">Загрузка…</div>}
-      {!loading && items.length === 0 && <EmptyState emoji="💔" title="Пока пусто" text="Нажимай ❤️ на товары — они появятся здесь" />}
+      {!loading && items.length === 0 && <EmptyState icon="heart" title="Пока пусто" text="Нажимай ❤️ на товары — они появятся здесь" />}
       <div className="grid grid-cols-2 gap-3">
         {items.map(item => <ProductCard key={item.id} item={item} onPick={onPick} liked={true} onLike={unlike} />)}
       </div>
@@ -1227,13 +1227,15 @@ function AchievementsScreen({ onBack }) {
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       <button onClick={onBack} className="w-8 h-8 rounded-full border border-border2 flex items-center justify-center text-muted mb-5">←</button>
-      <h1 className="text-2xl font-btn font-bold mb-1">🏆 Достижения</h1>
+      <h1 className="text-2xl font-btn font-bold mb-1"><span className="section-name"><StudioIcon name="medal" size={23}/>Достижения</span></h1>
       <p className="text-xs text-muted mb-5 font-btn">Открыто {earned} из {items.length}</p>
       {loading && <div className="text-center py-16 text-muted text-sm font-btn">Загрузка…</div>}
       <div className="grid grid-cols-2 gap-3">
         {items.map(a => (
           <div key={a.code} className={`rounded-2xl border p-4 text-center transition-all ${a.earned ? 'bg-card border-accentSoft shadow-soft' : 'bg-bgSoft border-border1 opacity-50'}`}>
-            <div className={`text-4xl mb-2 ${a.earned ? 'animate-float' : 'grayscale'}`}>{a.emoji}</div>
+            <div className="medal-art" data-earned={a.earned}>
+              <StudioIcon name={({first_tryon:'medal',ten_tryons:'hanger',fifty_tryons:'spark',hundred:'crown',first_ref:'friends',three_refs:'gift',first_pay:'diamond',multi_tryon:'layers',own_product:'bag'})[a.code]||'medal'} size={26}/>
+            </div>
             <div className="text-xs font-bold text-title mb-1 font-btn">{a.name}</div>
             <div className="text-[10px] text-muted leading-snug font-btn">{a.desc}</div>
             {a.earned && <div className="text-[9px] text-accent uppercase tracking-wider2 mt-2 font-btn">✓ Открыто</div>}
@@ -1259,7 +1261,7 @@ function LeaderboardScreen({ onBack, onPick, user, myRank }) {
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       <button onClick={onBack} className="w-8 h-8 rounded-full border border-border2 flex items-center justify-center text-muted mb-5">←</button>
-      <h1 className="text-2xl font-btn font-bold mb-4">👑 Лидеры</h1>
+      <h1 className="text-2xl font-btn font-bold mb-4"><span className="section-name"><StudioIcon name="crown" size={23}/>Лидеры</span></h1>
 
       {myRank && myRank.rank && (
         <div className="bg-gradient-to-r from-accent/20 to-accent/5 border border-accent rounded-2xl p-4 mb-5 animate-scale-in">
@@ -1280,7 +1282,7 @@ function LeaderboardScreen({ onBack, onPick, user, myRank }) {
       </div>
       {loading && <div className="text-center py-16 text-muted text-sm font-btn">Загрузка…</div>}
       {!loading && tab === 'products' && (
-        products.length === 0 ? <EmptyState emoji="📊" title="Пока нет данных" text="Топы появятся после примерок" /> :
+        products.length === 0 ? <EmptyState icon="medal" title="Пока нет данных" text="Топы появятся после примерок" /> :
         <div className="grid grid-cols-2 gap-3">
           {products.map((p, i) => (
             <div key={p.id} className="relative animate-slide-up" style={{ animationDelay: `${i*0.05}s` }}>
@@ -1292,7 +1294,7 @@ function LeaderboardScreen({ onBack, onPick, user, myRank }) {
         </div>
       )}
       {!loading && tab === 'users' && (
-        users.length === 0 ? <EmptyState emoji="👥" title="Пока пусто" text="Юзеры с примерками появятся здесь" /> :
+        users.length === 0 ? <EmptyState icon="friends" title="Пока пусто" text="Юзеры с примерками появятся здесь" /> :
         <div className="space-y-2">
           {users.map((u, i) => {
             const isMe = u.tg_id === user?.tg_id;
@@ -1345,7 +1347,7 @@ function GiftScreen({ onBack, onToast, user }) {
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       <button onClick={onBack} className="w-8 h-8 rounded-full border border-border2 flex items-center justify-center text-muted mb-5">←</button>
-      <h1 className="text-2xl font-btn font-bold mb-2">🎁 Подарить подруге</h1>
+      <h1 className="text-2xl font-btn font-bold mb-2"><span className="section-name"><StudioIcon name="gift" size={23}/>Подарить подруге</span></h1>
       <p className="text-xs text-muted mb-5 font-btn">Купи примерки и отправь ссылку</p>
       {!giftUrl ? (
         <>
@@ -2249,15 +2251,11 @@ function AdminCleanup({ onToast, onCatalogRefreshed }) {
 }
 
 // ============ PROFILE ============
-function ProfRow({ icon, label, hint, onClick, accent }) {
-  return (
-    <button onClick={() => { haptic('light'); onClick(); }} className="sr-row">
-      <span className="sr-row-ico" style={accent ? { background: 'rgba(143,20,38,0.35)', borderColor: 'rgba(247,226,166,0.5)' } : undefined}><StudioIcon name={({ '🕓':'hanger','✨':'spark','🎨':'bag','🎁':'gift','👥':'friends','🏆':'diamond','👑':'diamond','❤️':'heart'})[icon]||'spark'} size={19}/></span>
-      <span className="sr-text flex-1" style={{ color: '#FFF8E7', fontWeight: 600, fontSize: 14 }}>{label}</span>
-      {hint && <span className="sr-small" style={{ color: '#F7E2A6', fontWeight: 700 }}>{hint}</span>}
-      <span style={{ color: '#9c8a4a' }}>›</span>
-    </button>
-  );
+function ProfRow({icon,label,hint,onClick}){
+  return <button className="account-row" onClick={onClick}>
+    <StudioIcon name={icon} size={20}/><span>{label}</span>
+    {hint&&<small>{hint}</small>}<StudioIcon name="chevron" size={16}/>
+  </button>
 }
 const ProfGroup = ({ title, children }) => (
   <div className="mb-4">
@@ -2267,7 +2265,7 @@ const ProfGroup = ({ title, children }) => (
 );
 
 function ProfileScreen({
-  user, myRank, referral, onToast,
+  user, myRank, referral, onToast, onOpenTree, mySub,
   onOpenSubs, onOpenBuyTries, onOpenHistory, onOpenOwn, onOpenMulti, onOpenAchievements,
   onOpenLeaderboard, onOpenFavorites, onOpenAdmin, onOpenReferrals, onOpenClub,
 }) {
@@ -2299,48 +2297,60 @@ function ProfileScreen({
   const invited = referral ? (referral.referralCount || 0) + (referral.pendingReferrals || 0) : null;
 
   return (
-    <main className="px-5 pt-6 pb-28 animate-fade-in sr-font">
-      {/* Герой */}
-      <div className="sr-panel p-4 mb-3 flex items-center gap-4">
+    <main className="wardrobe">
+      <div className="profile-id">
         <Avatar user={user}/>
-        <div className="flex-1 min-w-0">
-          <div className="sr-h2 truncate" style={{ fontSize: 18 }}>{user?.first_name || 'Гость'}</div>
-          <div className="sr-small truncate">@{user?.username || 'user'}</div>
-          {myRank?.rank && (
-            <button onClick={onOpenLeaderboard} className="sr-chip mt-1.5" style={{ padding: '3px 10px', fontSize: 11.5 }}>#{myRank.rank} из {myRank.total}</button>
-          )}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate">{user?.first_name || 'Гость'}</h1>
+          <p className="truncate">{user?.username?'@'+user.username:'GF Style Room'}</p>
         </div>
+        <button className="profile-rank" onClick={onOpenLeaderboard}>
+          <StudioIcon name="medal" size={18}/>{myRank?.rank?'№ '+myRank.rank+' из '+myRank.total:'Лидеры'}
+        </button>
       </div>
-
-      <div className="studio-shortcuts">
-        <button onClick={onOpenBuyTries}><StudioIcon name="hanger"/><b>{user?.balance ?? 0}</b>Примерки</button>
-        <button onClick={onOpenClub}><StudioIcon name="gift"/><b>{referral?.bonus_balance ?? '—'}</b>Бонусы</button>
-        <button onClick={onOpenReferrals}><StudioIcon name="friends"/><b>{invited ?? '—'}</b>Друзья</button>
+      <section className="fitting-pass" aria-label="Баланс">
+        <svg viewBox="0 0 180 170" aria-hidden="true" fill="none">
+          {Array.from({length:8},(_,i)=><path key={i} d="M-25 178Q72 160 82 66T200-9" transform={'translate('+i*9+' '+i*4+')'} stroke="#e9cf89" strokeOpacity={.29-i*.024}/>)}
+          <path d="M127 0v34m-8 9v-9h16v9" stroke="#f3d697" strokeWidth="2"/>
+          <circle cx="127" cy="82" r="41" fill="#882325" stroke="#dfbc73"/>
+          <circle cx="127" cy="82" r="36" stroke="#fbc783" strokeDasharray="1 4"/>
+          <path d="M121 71a6 6 0 1 1 8 6q-2 .8-2 4l-20 12q-4 3 2 3h36q6 0 2-3l-20-12" stroke="#ffe0a2" strokeWidth="2.4" strokeLinecap="round"/>
+          <path d="M74 23q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11m86 94q1 8 7 9-6 1-7 9-1-8-7-9 6-1 7-9" fill="#ffe1a0"/>
+        </svg>
+        <span>Доступно примерок</span>
+        <strong>{Date.parse(user?.unlimited_until)>Date.now()?'∞':Number(user?.balance||0)+Number(mySub?.tries_left||0)}</strong>
+        <button onClick={onOpenBuyTries}><StudioIcon name="plus" size={16}/>Пополнить</button>
+      </section>
+      <div className="profile-library">
+        <button onClick={onOpenHistory}><StudioIcon name="history" size={24}/>Мои примерки<StudioIcon name="chevron" size={15}/></button>
+        <button onClick={onOpenFavorites}><StudioIcon name="heart" size={24}/>Избранное<StudioIcon name="chevron" size={15}/></button>
       </div>
-
-      <ProfGroup title="Примерки">
-        <ProfRow icon="🕓" label="Мои примерки" onClick={onOpenHistory} />
-        <ProfRow icon="✨" label="Вещь мечты" hint="по ссылке" onClick={onOpenOwn} />
-        <ProfRow icon="🎨" label="Мульти (2–3 вещи)" hint="скоро" onClick={onOpenMulti} />
+      <section className="profile-perks">
+        <button onClick={onOpenClub}>
+          <span><StudioIcon name="gift"/>Бонусный клуб</span>
+          <strong>{referral?.bonus_available ?? referral?.bonus_balance ?? user?.bonus_balance ?? '—'}</strong>
+          <small>{referral?.bonuses_per_try || 10} бонусов = 1 примерка</small>
+        </button>
+        <button onClick={onOpenReferrals}>
+          <span><StudioIcon name="friends"/>Друзья</span>
+          <strong>{invited ?? '—'}</strong>
+          <small>Пригласить ↗</small>
+        </button>
+      </section>
+      <ProfGroup title="Гардероб">
+        <ProfRow icon="bag" label="Вещь мечты" hint="по ссылке" onClick={onOpenOwn}/>
+        <ProfRow icon="layers" label="Мульти" hint="скоро" onClick={onOpenMulti}/>
+        <ProfRow icon="diamond" label="Подписки" onClick={onOpenSubs}/>
       </ProfGroup>
-
-      <ProfGroup title="Бонусы и друзья">
-        <ProfRow icon="🎁" label="Бонусный клуб" onClick={onOpenClub} accent />
-        <ProfRow icon="👥" label="Мои приглашения" hint={invited != null ? String(invited) : undefined} onClick={onOpenReferrals} />
-        <ProfRow icon="🏆" label="Достижения" onClick={onOpenAchievements} />
-        <ProfRow icon="👑" label="Лидеры" onClick={onOpenLeaderboard} />
+      <ProfGroup title="Личное">
+        <ProfRow icon="fir" label="Ёлка желаний" onClick={onOpenTree}/>
+        <ProfRow icon="medal" label="Достижения" onClick={onOpenAchievements}/>
+        <ProfRow icon="idea" label="Предложить идею" onClick={() => setIdeaOpen(true)}/>
+        {user?.is_admin && <ProfRow icon="admin" label="Админка" onClick={onOpenAdmin}/>}
       </ProfGroup>
-
-      <ProfGroup title="Моё">
-        <ProfRow icon="❤️" label="Избранное" onClick={onOpenFavorites} />
-        <ProfRow icon="👑" label="Подписки" onClick={onOpenSubs} />
-        <ProfRow icon="💡" label="Предложить идею" onClick={() => setIdeaOpen(true)} />
-        {user?.is_admin && <ProfRow icon="🛠" label="Админка" onClick={onOpenAdmin} accent />}
-      </ProfGroup>
-
       {/* Промокод */}
       {!promoOpen ? (
-        <button onClick={() => setPromoOpen(true)} className="sr-btn sr-btn-ghost">🎁 Ввести промокод</button>
+        <button onClick={() => setPromoOpen(true)} className="sr-btn sr-btn-ghost"><StudioIcon name="ticket" size={18}/>Ввести промокод</button>
       ) : (
         <div className="sr-panel p-4 animate-scale-in">
           <div className="flex gap-2">
@@ -2355,7 +2365,7 @@ function ProfileScreen({
       {ideaOpen && (
         <div className="sr-overlay" onClick={() => setIdeaOpen(false)}>
           <div className="sr-modal" style={{ textAlign: 'left' }} onClick={(e) => e.stopPropagation()}>
-            <div className="sr-eyebrow mb-2">💡 Идея</div>
+            <div className="sr-eyebrow mb-2">Идея</div>
             <div className="sr-h2 mb-3" style={{ fontSize: 18 }}>Что хочешь предложить?</div>
             <textarea value={ideaText} onChange={(e) => setIdeaText(e.target.value)} placeholder="Опиши идею…" rows={5} maxLength={2000} className="sr-input mb-3" style={{ resize: 'none' }} />
             <button onClick={sendIdea} disabled={ideaLoading || !ideaText.trim()} className="sr-btn sr-btn-gold mb-2">{ideaLoading ? '…' : 'Отправить'}</button>
@@ -2401,7 +2411,7 @@ function SearchScreen({ onPick, likedIds, onLike }) {
 
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
-      <h1 className="text-2xl font-btn font-bold mb-5">Поиск</h1>
+      <h1 className="text-2xl font-btn font-bold mb-5"><span className="section-name"><StudioIcon name="search" size={23}/>Поиск</span></h1>
 
       <div className="relative mb-5">
         <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" value={q}
@@ -2418,7 +2428,7 @@ function SearchScreen({ onPick, likedIds, onLike }) {
         )}
       </div>
 
-      {!q.trim() && <EmptyState emoji="🔍" title="Что ищем?" text="Введи название: пальто, костюм, джинсы…" />}
+      {!q.trim() && <EmptyState icon="search" title="Что ищем?" text="Введи название: пальто, костюм, джинсы…" />}
 
       {loading && (
         <div className="flex items-center justify-center gap-3 py-16 text-muted text-sm font-btn">
@@ -2427,10 +2437,10 @@ function SearchScreen({ onPick, likedIds, onLike }) {
         </div>
       )}
 
-      {!loading && error && <EmptyState emoji="😕" title="Ошибка" text={error} />}
+      {!loading && error && <EmptyState icon="spark" title="Ошибка" text={error} />}
 
       {!loading && !error && q.trim().length >= 2 && results.length === 0 && (
-        <EmptyState emoji="🤷‍♀️" title="Ничего не найдено" text={`По запросу «${q.trim()}» ничего нет.`} />
+        <EmptyState icon="search" title="Ничего не найдено" text={`По запросу «${q.trim()}» ничего нет.`} />
       )}
 
       {!loading && results.length > 0 && (
@@ -2523,7 +2533,7 @@ function CatalogTop({
             haptic();
             setCategory(c.key);
             event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-          }}><StudioIcon name={({personal:'spark',winter:'diamond',top:'hanger',bottom:'hanger',shoes:'bag'})[c.key]||'hanger'} size={16}/>{c.label}</button>
+          }}><StudioIcon name={c.key==='personal'?'spark':c.key} size={16}/>{c.label}</button>
         ))}
       </nav>
     </div>
@@ -2616,7 +2626,7 @@ function CatalogScreen({ onOpenTree, catalog, loading, error, retry, category, s
           <button onClick={retry} className="club-action">Попробовать ещё раз</button>
         </div>
       ) : catalog.length === 0 ? (
-        <EmptyState emoji="🛍" title={category === 'personal' ? 'Пока нечего показать' : 'Каталог пуст'}
+        <EmptyState icon="bag" title={category === 'personal' ? 'Пока нечего показать' : 'Каталог пуст'}
           text={category === 'personal' ? 'Посмотри несколько товаров — мы подберём похожие' : 'Заходи чуть позже'} />
       ) : (
         <ProductGrid key={category} items={catalog} onPick={onPick} likedIds={likedIds} onLike={onLike}/>
@@ -3156,7 +3166,7 @@ const fileRef = useRef(null);
       {tab === 'search' && <SearchScreen onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike} />}
 
       {tab === 'profile' && (
-        <ProfileScreen onOpenClub={() => setScreen('club')} user={user} myRank={myRank}
+        <ProfileScreen mySub={mySub} onOpenTree={()=>{setTree('');setScreen('tree')}} onOpenClub={() => setScreen('club')} user={user} myRank={myRank}
           onOpenSubs={() => { setPreviousTab('profile'); setScreen('subs'); setTab('subs'); }} onOpenBuyTries={() => setScreen('buyTries')}
           onOpenHistory={() => setScreen('history')} onOpenOwn={() => setScreen('own')}
           onOpenMulti={() => setScreen('multi')} onOpenAchievements={() => setScreen('achievements')}
@@ -3208,7 +3218,7 @@ const fileRef = useRef(null);
               )}
               <a href={wbUrl(selected?.wb_id)} target="_blank" rel="noreferrer" className="block w-full border border-border2 text-muted2 text-center py-3 rounded-2xl text-xs uppercase mb-3 font-btn">🛍 Открыть на WB</a>
             </>
-          ) : <EmptyState emoji="😕" title="Не получилось" text="Попробуй другое фото или товар" />}
+          ) : <EmptyState icon="spark" title="Не получилось" text="Попробуй другое фото или товар" />}
           <button onClick={resetTryOn} className="w-full border border-border2 text-muted2 py-4 rounded-2xl text-sm font-btn">Вернуться</button>
         </main>
       )}

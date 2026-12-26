@@ -1,3 +1,5 @@
+import Evergreen,{spots} from './Evergreen'
+import StudioIcon from './StudioIcon'
 import {Letters,Santa} from './WinterGame'
 import {memo,useEffect,useState,useRef,useLayoutEffect} from 'react'
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion'
@@ -17,21 +19,22 @@ const paths=[
 function Charm({shape,size=23}){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[shape]}/></svg>
 }
-const spots=[[50,23],[37,37],[62,38],[27,55],[50,51],[72,56],[17,76],[38,70],[61,70],[83,76],[49,85],[69,89]]
-const Fir=memo(function Fir({toys=[],onPick,flying}){
+const Fir=memo(function Fir({toys,onPick,flying,canAdd}){
+ const reduced=useReducedMotion()
  return <div className="fir">
- <svg viewBox="0 0 320 360" fill="none" stroke="#e3c57c" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-  <defs><linearGradient id="silk" x2="1" y2="1"><stop stopColor="#497f62" stopOpacity=".4"/><stop offset="1" stopColor="#09251c" stopOpacity=".2"/></linearGradient></defs>
-  <ellipse cx="160" cy="331" rx="119" ry="15" opacity=".23"/>
-  <path d="M151 273v55h18v-55" opacity=".7"/>
-  <path fill="url(#silk)" strokeWidth="1.6" d="M160 35Q144 82 90 117q14 6 32 2Q93 161 56 177q20 10 43 4Q68 227 28 244q22 9 45 4L13 300q147 42 294 0l-60-52q23 5 45-4-40-17-71-63 23 6 43-4-37-16-66-58 18 4 32-2-54-35-70-82Z"/>
-  <path d="M116 100Q151 140 205 105M85 163Q166 213 239 167M58 229Q147 310 264 227M32 294Q165 351 289 291" opacity=".34"/>
-  <path strokeDasharray="1 5" strokeWidth="2" d="M115 98Q151 135 206 103M84 160Q166 207 239 164M58 226Q147 303 264 224M32 291Q165 344 289 288"/>
-  <path d="m160 4 5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1Z" fill="#e3c57c" className="tree-star"/>
-  {Array.from({length:44},(_,i)=><circle key={i} cx={14+(i*83)%293} cy={21+(i*47)%299} r={i%3===0?1.9:.9} fill="#f3e5ab" opacity=".65"/>)}
- </svg>
- {toys.map((t,i)=><motion.button key={t.n} layoutId={'toy'+t.n} aria-label={'Игрушка '+t.n} style={{left:spots[i][0]+'%',top:spots[i][1]+'%'}} data-toy={t.n} data-locked={t.locked} className="ornament" whileTap={{scale:1.2}} animate={{opacity:flying===t.n?0:1}} disabled={t.hidden} onClick={()=>onPick(i)} whileHover={{scale:1.13}} transition={spring}>
- <span style={{animationDelay:-i*.37+'s'}}><Charm shape={t.locked?6:t.shape}/></span></motion.button>)}
+   <Evergreen/>
+   {spots.map(([x,y],i)=>{
+     const t=toys[i],style={left:x/3.2+'%',top:y/3.48+'%'}
+     if(!t){
+       if(canAdd&&i===toys.length)return <button key={i} style={style} className="fir-slot next-slot" aria-label="Повесить игрушку на свободное место" onClick={()=>onPick('new')}><StudioIcon name="plus" size={18}/></button>
+       return <span key={i} style={style} className="fir-slot" aria-hidden="true"/>
+     }
+     return <motion.button key={'toy'+t.n} layoutId={reduced?undefined:'toy'+t.n} aria-label={'Игрушка '+t.n+(t.locked?', запечатано':'')} style={flying===t.n?{...style,visibility:'hidden'}:style}
+       data-toy={t.n} data-locked={t.locked} data-color={i%3} className="ornament" disabled={t.hidden}
+       onClick={()=>onPick(i)} whileTap={reduced?undefined:{scale:1.13}} transition={spring} aria-hidden={flying===t.n}>
+       <span style={{animationDelay:-i*.37+'s'}}><Charm size={19} shape={t.locked?6:t.shape}/></span>
+     </motion.button>
+   })}
  </div>
 })
 function Timer({until,offset,onOpen}){
@@ -55,6 +58,7 @@ export default function Wishes({onBack,initial}){
  const [anonymous,hide]=useState(false),[seal,lock]=useState(false)
  const still=useReducedMotion()
  const [date,setDate]=useState('jan'),[flight,fly]=useState(null)
+ useEffect(()=>{if(still)fly(null)},[still])
  const root=useRef(null)
  const now=new Date(Date.now()+10800000)
  const decYear=now.getUTCFullYear()+Number(now.getUTCMonth()===11&&now.getUTCDate()>=25)
@@ -95,28 +99,30 @@ export default function Wishes({onBack,initial}){
  })
  const toggle=(label,v,change,disabled=false)=><label className="wish-switch">{label}<input type="checkbox" checked={v} disabled={disabled} onChange={e=>change(e.target.checked)}/></label>
  return <main className={'wishes'+(flight?' hanging':'')} ref={root}>
-  {flight?.end&&<motion.span className="flying-charm" initial={{x:flight.x,y:flight.y}}
+  {flight?.end&&!still&&<motion.span className="flying-charm" initial={{x:flight.x,y:flight.y}}
    animate={{x:[flight.x,(flight.x+flight.end[0])/2+28,flight.end[0]],y:[flight.y,flight.end[1]-48,flight.end[1]],scale:[1,1.35,.88]}}
    transition={{duration:.62,ease:'easeInOut'}} onAnimationComplete={()=>fly(null)}><Charm shape={shape}/></motion.span>}
-  <button className="sr-back" onClick={onBack}>← Назад</button>
-  <h1 className="studio-title">Ёлка желаний</h1>
-  <div className="game-tabs"><button aria-pressed={!santa} onClick={()=>switchMode(false)}>Ёлка</button><button aria-pressed={santa} onClick={()=>switchMode(true)}>Тайный Санта</button></div>
+  <div className="wish-top"><button className="sr-back" aria-label="Назад" onClick={onBack}><StudioIcon name="chevron" size={20}/></button>
+    <h1 className="studio-title">Ёлка желаний</h1></div>
+  <div className="game-tabs"><button aria-pressed={!santa} onClick={()=>switchMode(false)}><StudioIcon name="fir" size={17}/>Ёлка</button><button aria-pressed={santa} onClick={()=>switchMode(true)}><StudioIcon name="gift" size={17}/>Тайный Санта</button></div>
   {santa?<Santa call={call}/>:<>
-  <p>{!data?'Загрузка…':data.empty?'Собери пожелания от друзей':data.mine?'Собери пожелания от друзей':'Оставь пожелание другу'}</p>
+  <p className="wish-lead">{!data?'Загрузка…':data.empty?'Собери пожелания от друзей':data.mine?'Собери пожелания от друзей':'Оставь пожелание другу'}</p>
   {data&&<motion.section initial={{opacity:0,scale:still?1:.94}} animate={{opacity:1,scale:1}} transition={spring}>
     {!data.empty&&<Letters key={data.slug} data={data} call={call} share={share}/>}
-    <Fir toys={toys} onPick={show} flying={flight?.n}/>
+    <Fir canAdd={!data.empty&&!data.own&&!busy&&!flight} toys={toys} onPick={show} flying={flight?.n}/>
     {data.empty?<><label className="wish-date">Открыть пожелания
     <select value={seal?date:'now'} onChange={e=>{lock(e.target.value!=='now');setDate(e.target.value)}}>
       <option value="now">Сразу</option><option value="jan">1 января {now.getUTCFullYear()+1}</option><option value="dec">25 декабря {decYear}</option>
     </select></label>{seal&&<p>В полночь по Москве</p>}
     <button className="club-action" disabled={busy} onClick={()=>run(async()=>{await load(0,'create');lock(false)})}>Создать ёлку</button></>:<>
-    <div className="tree-pager"><button aria-label="Назад по ёлкам" disabled={!data.page||busy} onClick={()=>run(()=>load(data.page-1))}>‹</button>
-    <div>На ёлке уже {data.count} {data.count%10===1&&data.count%100!==11?'игрушка':[2,3,4].includes(data.count%10)&&![12,13,14].includes(data.count%100)?'игрушки':'игрушек'}<progress max="12" value={toys.length}/>{data.count>12&&<small>Страница {data.page+1} из {Math.ceil(data.count/12)}</small>}</div>
+    <div className="tree-pager fir-count"><button aria-label="Назад по ёлкам" disabled={!data.page||busy} onClick={()=>run(()=>load(data.page-1))}>‹</button>
+    <div>На ёлке {data.count} {data.count%10===1&&data.count%100!==11?'игрушка':[2,3,4].includes(data.count%10)&&![12,13,14].includes(data.count%100)?'игрушки':'игрушек'}<progress max="12" value={toys.length}/>{data.count>12&&<small>Страница {data.page+1} из {Math.ceil(data.count/12)}</small>}</div>
     <button aria-label="Вперёд по ёлкам" disabled={(data.page+1)*12>=data.count||busy} onClick={()=>run(()=>load(data.page+1))}>›</button></div>
-    {data.mine&&<><p>Друзей уже повесили игрушки · {data.friends}</p>
-      <button className={data.own?"club-action ruby":"club-link"} disabled={busy} onClick={share}>Поделиться ёлкой</button></>}
-    {!data.own?<button className="club-action ruby hang-action" disabled={busy} onClick={()=>show('new')}>Повесить игрушку</button>:<p className="mt-4">Твоя игрушка на ёлке</p>}
+    {data.mine&&<p>Друзей с игрушками · {data.friends}</p>}
+    <div className="fir-actions">{data.mine&&
+      <button className={data.own?"club-action ruby":"club-link"} disabled={busy} onClick={share}>Поделиться ёлкой</button>}
+    {!data.own?<button className="club-action ruby hang-action" disabled={busy} onClick={()=>show('new')}>Повесить игрушку</button>:null}</div>
+    {data.own>0&&<p className="mt-2">Твоя игрушка на ёлке</p>}
     {data.mine&&tg()?.isVersionAtLeast?.('7.8')&&<button className="club-link" onClick={()=>tg().shareToStory('https://app8657056616.tgcloud.ai/wish-card.jpg',{text:'Повесь игрушку с пожеланием '+data.link,widget_link:{url:data.link,name:'Моя ёлка'}})}>В историю ↗</button>}
     {data.mine&&<details className="wish-social"><summary>Пригласить друзей · Telegram и TikTok</summary>
       {tg()?.shareMessage&&<button className="club-link" onClick={postcard}>Отправить открытку в Telegram ↗</button>}
