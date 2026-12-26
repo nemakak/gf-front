@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#0D0F12', bgSoft: '#191C21', card: '#1A1D22', cardHover: '#23262B',
+        bg: '#071814', bgSoft: '#191C21', card: '#1A1D22', cardHover: '#23262B',
         border1: '#292C32', border2: '#393B42', borderGlow: '#D4AF37',
         accent: '#D4AF37', accentSoft: '#BCC1CB', title: '#FFFFFF', muted: '#9CA3AF', muted2: '#BCC1CB',
         ruby: '#5A1F35', gold: '#D4AF37', goldLight: '#F3E5AB',

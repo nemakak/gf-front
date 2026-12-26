@@ -1,5 +1,6 @@
+import Wishes from './components/Wishes'
 import {motion} from 'framer-motion';
-import {Avatar,Crown,Offers,SplashScreen} from './components/StyleRoom';
+import {Avatar,Crown,Offers,SplashScreen,Page,spring} from './components/StyleRoom';
 import PromoModal from './components/PromoModal.jsx';
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
@@ -117,7 +118,8 @@ const STYLE_QUESTIONS = [
   ]},
 ];
 
-function haptic(t = 'light') { try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(t); } catch {} }
+let lastTap=-Infinity
+function haptic(t = 'light') { if(performance.now()-lastTap<65)return; lastTap=performance.now();try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(t); } catch {} }
 
 function playReadySound() {
   try {
@@ -296,24 +298,24 @@ function ProductImage({ src, fallback, alt, className = '', thumb = false }) {
   );
 }
 
-function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon }) {
+function ProductCard({ index=0, item, onPick, selected, onToggle, liked, onLike, onTryon }) {
   const title = item.name || item.description || 'Товар';
   const price = item.price ? `≈ ${String(item.price).replace(/^≈\s*/, '')}` : 'Цена на WB';
   return (
-    <article className="studio-product" data-selected={!!selected}>
+    <motion.article className="studio-product" initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{...spring,delay:(index%6)*.035}} data-selected={!!selected}>
       <button className="studio-product-open" onClick={() => { haptic(); (onToggle || onPick)(item); }}>
-        <span className="studio-photo">
+        <motion.span layoutId={"garment-"+item.id} transition={spring} className="studio-photo">
           <ProductImage thumb src={item.image_url} fallback={item.fallback_url} alt={title} className="w-full h-full" />
           <span className="studio-price">{CATEGORIES.find(c=>c.key===item.category)?.label||'Образ'}</span>
           {onToggle && <span className="studio-like">{selected ? '✓' : '+'}</span>}
-        </span>
+        </motion.span>
         <span className="studio-product-title line-clamp-2">{title}</span>
       </button>
       {onLike && !onToggle && (
         <button className="studio-like" aria-pressed={!!liked}
           aria-label={liked ? 'Убрать из избранного' : 'Добавить в избранное'}
           onClick={() => { haptic(); onLike(item.id); }}>
-          <StudioIcon name="heart" size={19} filled={liked}/>
+          <motion.span key={String(liked)} initial={{scale:.8}} animate={{scale:1}} transition={spring}><StudioIcon name="heart" size={19} filled={liked}/></motion.span>
         </button>
       )}
       <div className="studio-product-actions">
@@ -322,7 +324,7 @@ function ProductCard({ item, onPick, selected, onToggle, liked, onLike, onTryon 
         </a>
         <button onClick={() => { haptic('medium'); (onTryon || onPick)(item); }}>Примерить</button>
       </div>
-    </article>
+    </motion.article>
   );
 }
 
@@ -2505,11 +2507,11 @@ function StyleTestScreen({ onBack, onPick }) {
 // ============ КАТАЛОГ ============
 function CatalogTop({
   category, setCategory, referral, banner, hasActiveSub,
-  onOpenClub, onOpenOwn, onOpenReferrals, onOpenSubs,
+  onOpenTree, onOpenClub, onOpenOwn, onOpenReferrals, onOpenSubs,
 }) {
   return (
     <div>
-      <Offers {...{referral,banner,hasActiveSub,onOpenClub,onOpenOwn,onOpenReferrals,onOpenSubs}}/>
+      <Offers {...{referral,banner,hasActiveSub,onOpenTree,onOpenClub,onOpenOwn,onOpenReferrals,onOpenSubs}}/>
       <nav className="studio-categories no-scrollbar" aria-label="Категории одежды">
         {CATEGORIES.map(c => (
           <button key={c.key} aria-pressed={category === c.key} onClick={(event) => {
@@ -2592,13 +2594,13 @@ function BonusNotice({onOpen}){
   </aside>
 }
 
-function CatalogScreen({ catalog, loading, error, retry, category, setCategory, onPick, likedIds, onLike, onOpenSubs, banner, inviteLink, hasActiveSub, onOpenOwn, referral, onOpenReferrals, onOpenClub }) {
+function CatalogScreen({ onOpenTree, catalog, loading, error, retry, category, setCategory, onPick, likedIds, onLike, onOpenSubs, banner, inviteLink, hasActiveSub, onOpenOwn, referral, onOpenReferrals, onOpenClub }) {
   return (
     <main className="studio-page studio-catalog animate-fade-in">
       <CatalogTop
         category={category} setCategory={setCategory}
         referral={referral} banner={banner} hasActiveSub={hasActiveSub}
-        onOpenClub={onOpenClub} onOpenOwn={onOpenOwn} onOpenReferrals={onOpenReferrals} onOpenSubs={onOpenSubs}
+        onOpenTree={onOpenTree} onOpenClub={onOpenClub} onOpenOwn={onOpenOwn} onOpenReferrals={onOpenReferrals} onOpenSubs={onOpenSubs}
       />
 
       {loading ? (
@@ -2613,7 +2615,7 @@ function CatalogScreen({ catalog, loading, error, retry, category, setCategory, 
           text={category === 'personal' ? 'Посмотри несколько товаров — мы подберём похожие' : 'Заходи чуть позже'} />
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          {catalog.map(item => <ProductCard key={item.id} item={item} onPick={onPick} liked={likedIds.has(item.id)} onLike={onLike} />)}
+          {catalog.map((item,index) => <ProductCard index={index} key={item.id} item={item} onPick={onPick} liked={likedIds.has(item.id)} onLike={onLike} />)}
         </div>
       )}
       <BonusNotice onOpen={onOpenClub}/>
@@ -2625,13 +2627,19 @@ function CatalogScreen({ catalog, loading, error, retry, category, setCategory, 
 
 // ============ APP ============
 export default function App() {
+  useEffect(()=>{
+    const touch=e=>{if(e.target.closest?.('button:not(:disabled)'))haptic()}
+    document.addEventListener('click',touch)
+    return ()=>document.removeEventListener('click',touch)
+  },[])
   const [user, setUser] = useState(null);
   const [maintenance, setMaintenance] = useState({ on: false, text: '' });
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showPersonalization, setShowPersonalization] = useState(false);
   const [oneTimeMsg, setOneTimeMsg] = useState(null);
   const [tab, setTab] = useState('catalog');
-  const [screen, setScreen] = useState(null);
+  const [tree,setTree]=useState(()=>new URLSearchParams(location.search).get('tree')||'')
+  const [screen, setScreen] = useState(tree?'tree':null);
   const [promoModal, setPromoModal] = useState(false);
   const [previousTab, setPreviousTab] = useState('catalog');
   const [catalog, setCatalog] = useState([]);
@@ -2713,7 +2721,7 @@ const fileRef = useRef(null);
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
     for (const [action, arg] of [
-      ['setHeaderColor', '#0D0F12'], ['setBackgroundColor', '#0D0F12'], ['setBottomBarColor', '#0D0F12'],
+      ['setHeaderColor', '#071814'], ['setBackgroundColor', '#071814'], ['setBottomBarColor', '#071814'],
       ['ready'], ['expand'], ['disableVerticalSwipes'],
     ]) {
       try { tg?.[action]?.(arg); } catch { /* Older clients may lack a cosmetic method. */ }
@@ -3042,7 +3050,8 @@ const fileRef = useRef(null);
         setPromoModal(false);
         showToast(d.unlimited ? '🎁 Безлимит на 24 часа' : `🎁 +${d.tries} на балансе`);
       }} />;
-  if (screen === 'subs') return <><Suspense fallback={null}><SubscriptionsXmas onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} onOpenGift={() => setScreen('gift')} onOpenInvite={shareRef} /></Suspense>{nav}</>;
+  if (screen === 'tree') return <><Page><Wishes initial={tree} onBack={()=>setScreen(null)}/></Page>{nav}</>
+  if (screen === 'subs') return <><Page><Suspense fallback={null}><SubscriptionsXmas onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} onOpenGift={() => setScreen('gift')} onOpenInvite={shareRef} /></Suspense></Page>{nav}</>;
   if (screen === 'buyTries') return <><BuyTriesScreen onBack={() => setScreen(null)} onBuy={buyTries} user={user} />{nav}</>;
   if (screen === 'club') return <>
     <BonusClub user={user} info={referral} exchangeId={exchangeId} onInfo={applyReferral}
@@ -3075,7 +3084,7 @@ const fileRef = useRef(null);
   if (screen === 'admin') return <><AdminScreen user={user} onBack={() => setScreen(null)} onToast={showToast} onCatalogRefreshed={() => loadCatalog(category)} />{nav}</>;
 
     return (
-    <div className="min-h-screen text-title app-fade-in">
+    <Page key={tab}>
       {maintenance.on && user.is_admin && (
         <div className="sticky top-0 z-50 bg-yellow-500/90 text-black text-[10px] font-bold uppercase tracking-wider2 text-center py-1.5 font-btn">
           🚧 ТЕХ РЕЖИМ
@@ -3125,7 +3134,7 @@ const fileRef = useRef(null);
 
                   {tab === 'catalog' && (
         <>
-          <CatalogScreen catalog={catalog} loading={loading} category={category} setCategory={setCategory}
+          <CatalogScreen onOpenTree={()=>{setTree('');setScreen('tree')}} catalog={catalog} loading={loading} category={category} setCategory={setCategory}
             onPick={handleProductPick} likedIds={likedIds} onLike={toggleLike}
             onOpenMulti={() => setScreen('multi')}
             onOpenSearch={() => setTab('search')}
@@ -3156,11 +3165,11 @@ const fileRef = useRef(null);
         <main className="px-5 pt-5 animate-fade-in">
           <button onClick={() => setTab('catalog')} className="text-xs text-muted mb-5 font-btn">← Назад</button>
           <div className="bg-card border border-border1 rounded-2xl overflow-hidden mb-6">
-            <div className="aspect-[4/3]"><ProductImage src={selected.image_url} fallback={selected.fallback_url} alt={selected.name} className="w-full h-full" /></div>
+            <motion.div layoutId={"garment-"+selected.id} transition={spring} className="aspect-[4/3]"><ProductImage src={selected.image_url} fallback={selected.fallback_url} alt={selected.name} className="w-full h-full" /></motion.div>
             <div className="p-4">
               <div className="text-[10px] uppercase text-accentSoft mb-1 font-btn">{CATEGORIES.find(x => x.key === selected.category)?.label}</div>
               <div className="font-sans font-medium text-sm leading-snug">{selected.description || selected.name}</div>
-              {selected.price && <div className="text-xs text-muted mt-1.5 font-btn">≈ {selected.price.replace(/^≈\s*/, '')}</div>}
+              {selected.price && <div className="text-xs text-muted mt-1.5 font-btn">≈ {String(selected.price).replace(/^≈\s*/, '')}</div>}
               <a href={wbUrl(selected.wb_id)} target="_blank" rel="noreferrer" className="block text-xs text-accent mt-3 font-btn">🛍 Открыть на WB →</a>
             </div>
           </div>
@@ -3202,7 +3211,6 @@ const fileRef = useRef(null);
       {promoEl}
 
       {!isTryOn && nav}
-      
-    </div>
+    </Page>
   );
 }
