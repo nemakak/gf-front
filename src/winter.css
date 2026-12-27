@@ -433,3 +433,29 @@ body .profile-library button{font-size:clamp(10px,2.77vw,13px)}
  .wish-read{animation:screenContentFade .14s ease-out backwards}
  @keyframes wishSheetEnter{from{transform:translateY(18px);opacity:.85}to{transform:translateY(0);opacity:1}}
 }
+
+/* Large ornament preview and circular, directional carousel — no exit layer. */
+.wish-carousel{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;gap:12px;padding:8px 0 0;overflow:hidden}
+.wish-preview{display:grid;justify-items:center;align-content:center;gap:9px;min-height:180px;padding:10px 0;color:#f7f5ef;text-align:center;transform-origin:center}
+.wish-preview strong{font-size:clamp(12px,3.8vw,16px);font-weight:700;line-height:1.35}
+.wish-preview small{color:var(--gold);font-size:10px}
+.wish-preview-ball{width:clamp(94px,30vw,126px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;border:1px solid #e3c57c91;background:radial-gradient(circle at 30% 23%,#d79885,#af3945 35%,#751e2c 80%);box-shadow:inset 0 2px 6px #fff3,0 6px 16px #04171066;color:#ffe9ba}
+.wish-preview-ball:before{content:'';position:absolute;top:-7px;left:calc(50% - 9px);width:18px;height:9px;border-radius:3px 3px 0 0;background:var(--metal)}
+.wish-preview-ball:after{content:'';position:absolute;top:15px;left:19px;width:15px;height:8px;border-radius:50%;background:#fff1cd55;transform:rotate(-30deg)}
+.wish-preview[data-color="1"] .wish-preview-ball{background:radial-gradient(circle at 30% 23%,#fff1c8,#d6ab52 53%,#a47632 90%);color:#623c15}
+.wish-preview[data-color="2"] .wish-preview-ball{background:radial-gradient(circle at 30% 23%,#80bd9d,#29745b 45%,#103e31 90%)}
+#root .wish-preview-ball svg{width:57%;height:57%;margin:0;color:inherit}
+#root .wish-carousel .wish-arrow{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#173c30;border:1px solid #e3c57c55;color:var(--gold);padding:0}
+#root .wish-carousel .wish-arrow svg{margin:0;color:inherit}
+.wish-prev svg{transform:rotate(180deg)}
+#root .wish-carousel .wish-arrow:disabled{opacity:.42}
+.wish-carousel-count{font-size:12px;text-align:center;color:var(--muted);margin:0 0 15px}
+@media(prefers-reduced-motion:no-preference){
+ .wish-preview{animation:wishZoom .28s cubic-bezier(.22,.75,.22,1) backwards}
+ .wish-preview[data-turn="1"]{animation-name:wishArcNext}
+ .wish-preview[data-turn="-1"]{animation-name:wishArcPrev}
+ @keyframes wishZoom{from{opacity:.1;transform:translateY(12px) scale(.48)}to{opacity:1;transform:translateY(0) scale(1)}}
+ @keyframes wishArcNext{from{opacity:.15;transform:translate(40px,14px) scale(.67) rotate(13deg)}70%{transform:translate(0,-2px) scale(1.015) rotate(0)}to{opacity:1;transform:none}}
+ @keyframes wishArcPrev{from{opacity:.15;transform:translate(-40px,14px) scale(.67) rotate(-13deg)}70%{transform:translate(0,-2px) scale(1.015) rotate(0)}to{opacity:1;transform:none}}
+ .wish-arrow:active{transform:scale(.94)}
+}

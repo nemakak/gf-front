@@ -69,13 +69,14 @@ export default function Wishes({onBack,initial}){
  useEffect(()=>{if(still)fly(null)},[still])
  const root=useRef(null),sheet=useRef(null),touch=useRef(null)
  const navigation=useRef({version:0,busy:false}),requestBusy=useRef(false)
- const [reading,setReading]=useState(false)
- const show=useCallback((value)=>{
+ const [reading,setReading]=useState(false),[turn,setTurn]=useState(0)
+ const show=useCallback((value,direction=0)=>{
    if(value===null&&sheet.current?.contains(document.activeElement))document.activeElement?.blur()
    navigation.current.version++
    navigation.current.busy=false
    touch.current=null
    setReading(false)
+   setTurn(direction)
    setModal(value)
  },[])
  useLayoutEffect(()=>{if(sheet.current)sheet.current.scrollTop=0},[modal,data?.page])
@@ -131,7 +132,7 @@ export default function Wishes({onBack,initial}){
    postcard()
  }
  // Reading has its own request guard. Closing invalidates pending page responses.
- const readPage=async(page,position)=>{
+ const readPage=async(page,position,direction=0)=>{
    const nav=navigation.current
    if(nav.busy)return
    const version=++nav.version
@@ -140,6 +141,7 @@ export default function Wishes({onBack,initial}){
      const d=await call({slug:data.slug,page,action:'view'})
      if(nav.version!==version)return
      set({...d,offset:d.now-Date.now()})
+     setTurn(direction)
      setModal(d.toys?.[position]?position:null)
    }catch(e){if(nav.version===version)warn(e.message||'Попробуй ещё раз')}
    finally{if(nav.version===version){nav.busy=false;setReading(false)}}
@@ -148,8 +150,8 @@ export default function Wishes({onBack,initial}){
    if(!toy||!data?.count||navigation.current.busy)return
    const index=(toy.n-1+step+data.count)%data.count
    const page=Math.floor(index/12),position=index%12
-   if(page===data.page){show(position);return}
-   readPage(page,position)
+   if(page===data.page){if(position!==modal)show(position,step);return}
+   readPage(page,position,step)
  }
  const swipeStart=e=>{
    if(e.target.closest('button,a,input,textarea'))return
@@ -212,10 +214,19 @@ export default function Wishes({onBack,initial}){
     {toggle('Анонимно',anonymous,hide)}
     {toggle(forced?'До '+new Date(data.open).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric'}):'Запечатать до 1 января',forced||seal,lock,forced)}
     <button className="club-action ruby" disabled={busy||!text.trim()} onClick={add}>Повесить на ёлку</button>
-    </>:toy&&<div key={toy.n} className="wish-read" onPointerDown={swipeStart} onPointerUp={swipeEnd} onPointerCancel={()=>{touch.current=null}}>
-    <div><Charm size={48} shape={toy.locked?6:toy.shape}/></div>
+    </>:toy&&<div className="wish-read" onPointerDown={swipeStart} onPointerUp={swipeEnd} onPointerCancel={()=>{touch.current=null}}>
+    <div className="wish-carousel">
+      <button className="wish-arrow wish-prev" aria-label="Предыдущая игрушка" disabled={reading||data.count<2} onClick={()=>next(-1)}><StudioIcon name="chevron" size={29}/></button>
+      <div key={toy.n} className="wish-preview" data-turn={turn} data-color={Number(modal)%3}>
+        <div className="wish-preview-ball"><Charm size={67} shape={toy.shape}/></div>
+        <strong>{names[toy.shape]||'Игрушка'}</strong>
+        {toy.locked&&<small>Запечатано</small>}
+      </div>
+      <button className="wish-arrow wish-next" aria-label="Следующая игрушка" disabled={reading||data.count<2} onClick={()=>next(1)}><StudioIcon name="chevron" size={29}/></button>
+    </div>
+    <div className="wish-carousel-count" aria-live="polite">{reading?'Загрузка…':toy.n+' / '+data.count}</div>
     {toy.locked?<Timer until={toy.open} offset={data.offset} onOpen={()=>readPage(data.page,modal)}/>:toy.text?<blockquote>{toy.text}<p>{toy.name||'Анонимно'}</p></blockquote>:<p>{toy.hidden?'Скрыто':'Только для владельца ёлки'}</p>}
-    <div className="tree-pager"><button aria-label="Предыдущая игрушка" disabled={reading} onClick={()=>next(-1)}>‹</button><span aria-live="polite">{reading?'Загрузка…':toy.n+' / '+data.count}</span><button aria-label="Следующая игрушка" disabled={reading} onClick={()=>next(1)}>›</button></div>
+    
     {data.mine&&toy.text&&<button disabled={busy} onClick={()=>run(async()=>{const opened=navigation.current.version;await call({action:'report',slug:data.slug,n:toy.n});await load(data.page);if(opened===navigation.current.version)show(null)})}>Скрыть и пожаловаться</button>}
     </div>}
     {error&&<p role="alert">{error}</p>}
