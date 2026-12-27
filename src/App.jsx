@@ -3,12 +3,12 @@ import {motion} from 'framer-motion';
 import {Avatar,Crown,Offers,Page,spring} from './components/StyleRoom';
 import PromoModal from './components/PromoModal.jsx';
 import { createPortal } from 'react-dom';
-import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import StudioIcon from './components/StudioIcon.jsx';
 import { api, postApi, tryOnJob } from './api.js';
 import ReferralsScreen from './components/ReferralsScreen.jsx';
 import BonusClub from './components/BonusClub.jsx';
-const SubscriptionsXmas = lazy(() => import('./components/SubscriptionsXmas.jsx'));
+import SubscriptionsXmas from './components/SubscriptionsXmas.jsx';
 
 const PROXY_URL = 'https://gf-images.maxgamingbrawlstars.workers.dev';
 
@@ -1007,7 +1007,7 @@ function BuyTriesScreen({ onBack, onBuy, user, triesPrice = 10 }) {
   return (
     <main className="px-5 pt-6 pb-24 animate-fade-in">
       <button onClick={onBack} className="w-8 h-8 rounded-full border border-border2 flex items-center justify-center text-muted mb-5">←</button>
-      <h1 className="text-2xl font-btn font-bold mb-5">Попытки</h1>
+      <h1 className="text-2xl font-btn font-bold mb-5">Примерки</h1>
 
       <div className="bg-card border border-border1 rounded-3xl p-6 mb-5 text-center">
         <div className="flex items-center justify-center gap-5 mb-5">
@@ -2542,7 +2542,7 @@ export default function App() {
   const [catalogError, setCatalogError] = useState(false);
   const [startupError, setStartupError] = useState('');
   const [retry, setRetry] = useState(0);
-  useEffect(() => { window.scrollTo(0, 0); }, [screen, tab]);
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [screen, tab]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState('personal');
   const [selected, setSelected] = useState(null);
@@ -2953,7 +2953,7 @@ const fileRef = useRef(null);
         showToast(d.unlimited ? '🎁 Безлимит на 24 часа' : `🎁 +${d.tries} на балансе`);
       }} />;
   if (screen === 'tree') return <><Page><Wishes initial={tree} onBack={()=>setScreen(null)}/></Page>{nav}</>
-  if (screen === 'subs') return <><Page><Suspense fallback={null}><SubscriptionsXmas onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} onOpenGift={() => setScreen('gift')} onOpenInvite={shareRef} /></Suspense></Page>{nav}</>;
+  if (screen === 'subs') return <><Page><SubscriptionsXmas currentSubscription={mySub} onBack={closeScreen} onBuy={buySubscription} subs={subs} user={user} triesPrice={triesPrice} onOpenGift={() => setScreen('gift')} onOpenInvite={shareRef} /></Page>{nav}</>;
   if (screen === 'buyTries') return <><BuyTriesScreen onBack={() => setScreen(null)} onBuy={buyTries} user={user} />{nav}</>;
   if (screen === 'club') return <>
     <BonusClub user={user} info={referral} exchangeId={exchangeId} onInfo={applyReferral}
@@ -3003,7 +3003,7 @@ const fileRef = useRef(null);
             </div>
           </button>
           <div className="flex items-center gap-1.5 shrink-0">
-            <button onClick={() => { setScreen('buyTries'); }} className="xmas-pill flex items-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-btn shrink-0">
+            <button onClick={() => { setScreen('buyTries'); }} aria-label="Примерки" className="xmas-pill flex items-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-btn shrink-0">
               <StudioIcon name="spark" size={17}/>
               <span>{user.balance ?? 0}</span>
               <span className="text-[#D4AF37] font-bold">+</span>

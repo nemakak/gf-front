@@ -16,6 +16,33 @@ const ribbons='M117 84 Q162 119 204 86 M95 133 Q159 183 224 133 M70 184 Q162 234
 export default memo(function Evergreen({mini=false}){
   const id=useId().replace(/:/g,'')
   const paint=name=>'url(#'+id+name+')'
+  if(mini)return <svg className="evergreen" viewBox="0 0 128 148" aria-hidden="true">
+    <defs>
+      <linearGradient id={id+'fir'} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#83ae65"/><stop offset=".42" stopColor="#286e45"/><stop offset="1" stopColor="#103c2b"/></linearGradient>
+      <linearGradient id={id+'metal'} x2=".8" y2="1"><stop stopColor="#fff3bc"/><stop offset=".5" stopColor="#e3c57c"/><stop offset="1" stopColor="#ae7736"/></linearGradient>
+      <radialGradient id={id+'ruby'} cx=".3" cy=".2" r=".8"><stop stopColor="#ffba9b"/><stop offset=".37" stopColor="#bd3b3e"/><stop offset="1" stopColor="#671725"/></radialGradient>
+      <radialGradient id={id+'gold'} cx=".3" cy=".2" r=".8"><stop stopColor="#fff5c8"/><stop offset=".45" stopColor="#e3c57c"/><stop offset="1" stopColor="#9b682c"/></radialGradient>
+    </defs>
+    <ellipse cx="64" cy="139" rx="45" ry="5" fill="#260d11" opacity=".42"/>
+    <path d="M56 123h16l-1 16H57z" fill="#884f31"/>
+    {[
+      'M64 59Q42 105 5 126l8 1-3 5 13-1 1 4 14-4 5 3 12-4 9 5 9-5 12 4 5-3 14 4 1-4 13 1-3-5 8-1Q86 105 64 59Z',
+      'M64 43Q46 79 16 101l8 1-4 5 13-1 2 4 13-5 7 4 9-5 9 5 7-4 13 5 2-4 13 1-4-5 8-1Q82 79 64 43Z',
+      'M64 29Q49 59 29 76l8 1-3 5 11-2 2 4 10-5 7 5 7-5 10 5 2-4 11 2-3-5 8-1Q79 59 64 29Z',
+      'M64 17Q53 41 41 51l7 1-2 4 12-3 6 5 6-5 12 3-2-4 7-1Q75 41 64 17Z'
+    ].map((d,i)=><path key={i} d={d} fill={paint('fir')} stroke="#173f2b" strokeWidth="1.1" strokeLinejoin="round"/>)}
+    <g fill="none" stroke="#a1bc7d" strokeWidth=".95" strokeLinecap="round" opacity=".65">
+      <path d="m63 34-12 12m13-5 11 9M62 50 42 70m23-12 19 13M60 71 30 95m34-15 33 16M61 91 19 121m44-20 45 21M54 111l-17 13m41-14 16 14"/>
+      <path d="m47 65-10 2m12-7-8 12m32-9 10 3m-7 3 7 5M40 89l-16 7m20-5-7 11m47-12 13 4m-9 0 10 8M33 114l-15 3m22-1-9 11m59-13 18 5m-13-3 8 11"/>
+    </g>
+    <g fill="none" stroke={paint('metal')} strokeWidth="1.3" strokeLinecap="round">
+      <path d="M48 44q17 12 32 0M36 69q28 16 56 0M25 94q39 20 78 0M16 119q48 20 96 0"/>
+    </g>
+    {[[51,47],[64,52],[76,47],[41,72],[55,78],[72,79],[87,72],[33,98],[49,104],[69,107],[88,103],[99,98],[23,122],[41,128],[63,132],[85,128],[105,122]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%3===0?1.9:1.35} fill="#fff1bc"/>)}
+    {[[61,34,4],[49,61,5],[79,66,5],[35,87,5],[67,90,6],[91,89,5],[44,117,6],[82,119,6],[104,117,4]].map(([x,y,r],i)=><g key={i}><path d={'M'+x+' '+(y-r-5)+'v4'} stroke="#f1d78d" strokeWidth=".8"/><rect x={x-1.6} y={y-r-1} width="3.2" height="2.5" rx=".7" fill="#e3c57c"/><circle cx={x} cy={y} r={r} fill={paint(i%3===1?'gold':'ruby')} stroke="#f2d89e" strokeWidth=".35"/><circle cx={x-r*.3} cy={y-r*.32} r={r*.16} fill="#fff6d8" opacity=".65"/></g>)}
+    <path d="m64 2 3.5 9 10 .8-7.7 6.4 2.5 9.8-8.3-5.3-8.3 5.3 2.5-9.8-7.7-6.4 10-.8Z" fill={paint('metal')} stroke="#ffe8b7" strokeWidth=".9"/>
+    <path d="m64 2 0 15-13.5-5.2 10-.8Zm0 15 8.3 11-8.3-5.3Z" fill="#fff1bf"/>
+  </svg>
   return <svg className="evergreen" viewBox="0 0 320 348" aria-hidden="true">
     <defs>
       <linearGradient id={id+'fir'} x1=".2" y1="0" x2=".7" y2="1">

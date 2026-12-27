@@ -18,8 +18,8 @@ function Remaining({expires}){
       <div className="clock" key={i}><b>{String(n).padStart(2,'0')}</b>{['ДН','Ч','МИН','СЕК'][i]}</div>)}
   </div>
 }
-export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, triesPrice = 10, onOpenGift, onOpenInvite }) {
-  const [mySub, setMySub] = useState(null);
+export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, triesPrice = 10, onOpenGift, onOpenInvite, currentSubscription = null }) {
+  const [mySub, setMySub] = useState(currentSubscription);
   const [loadingMy, setLoadingMy] = useState(true);
   const [confirmModal, setConfirmModal] = useState(null);
 
@@ -79,7 +79,9 @@ export default function SubscriptionsXmas({ onBack, onBuy, subs = [], user, trie
       const savings=sub.price_old>sub.price?Math.round(100*(1-sub.price/sub.price_old)):0
       const days=sub.duration_days??30
       const holiday=sub.id==='secret'||/новогод/i.test(sub.name)
-      return <section className={'club-panel plan'+(holiday?' ice':'')} key={sub.id}>
+      const label=sub.id+' '+sub.name
+      const theme=holiday?'holiday':/premium|премиум/i.test(label)?'premium':/\bpro\b|про-ф|профи/i.test(label)?'pro':/start|старт/i.test(label)?'start':'default'
+      return <section className="club-panel plan" data-theme={theme} key={sub.id}>
         <div className="flex items-center justify-between gap-2"><h2>{holiday?'Новогодняя':sub.name}</h2>
           {holiday?<span className="discount">Выгодно</span>:savings>0?<span className="discount">−{savings}%</span>:sub.id===bestId&&<small>Выгодно</small>}</div>
         <div className="cost">{sub.price} ★ <span>{days===30?'/ мес.':days?'/ '+days+' дн.':'за набор'}</span></div>

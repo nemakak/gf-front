@@ -372,3 +372,25 @@ body .profile-library button{font-size:clamp(10px,2.77vw,13px)}
 .wish-share-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #root .fir-actions .wish-share-row button{background:#ffffff07;border:var(--line);padding:8px 5px;color:#f7f5ef;line-height:1.35;border-radius:16px;font-size:clamp(9px,2.7vw,12px)}
 .wish-share-row svg{flex-shrink:0;color:var(--gold)}
+
+/* Subscription tiers: a single entrance, no competing card animations. */
+#root .plans .plan{animation:none;--tier-accent:#e3c57c;--tier-line:#bca16b75;border:1px solid var(--tier-line);background:var(--tier-bg,linear-gradient(145deg,#24473d,#102b23))!important;box-shadow:none}
+#root .plans .plan[data-theme="holiday"]{--tier-bg:radial-gradient(ellipse at 95% 0%,#d1b26323,transparent 58%),linear-gradient(135deg,#921f2a 0%,#662c31 38%,#24563c 72%,#0d3025 100%);--tier-line:#e3c57c83}
+#root .plans .plan[data-theme="start"]{--tier-bg:linear-gradient(145deg,#286e4e,#174936 52%,#0c2c22);--tier-accent:#cbebc7;--tier-line:#a4d5a361}
+#root .plans .plan[data-theme="pro"]{--tier-bg:linear-gradient(145deg,#735298,#483063 55%,#281b3d);--tier-accent:#e2d4ff;--tier-line:#c7a6e477}
+#root .plans .plan[data-theme="premium"]{--tier-bg:linear-gradient(145deg,#234d63 0%,#3f7b91 36%,#2b5069 57%,#152b43 100%);--tier-accent:#d9f6ff;--tier-line:#c4edf2a0}
+#root .plans .plan:before{content:'';position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--tier-accent),transparent);pointer-events:none}
+#root .plans .plan[data-theme="premium"]:after{content:'';position:absolute;pointer-events:none;inset:0;background:linear-gradient(145deg,transparent 22%,#daffff13 22.3%,transparent 23%,transparent 69%,#d9f6ff20 69.4%,transparent 70%),linear-gradient(35deg,transparent 32%,#e0f8ff12 32.4%,transparent 33%);opacity:.85}
+#root .plans .plan .cost,#root .plans .plan li:before{color:var(--tier-accent)}
+#root .plans .plan p,#root .plans .plan .cost span{color:#f3f5efc7}
+#root .plans .plan .discount{background:#ffffff19!important;color:#fff!important;border:1px solid #ffffff36;font-size:11px}
+#root .plans .plan[data-theme="holiday"] .discount{background:var(--metal)!important;color:#301815!important;border:0}
+#root .plans .plan[data-theme="holiday"] .club-action{background:var(--metal)!important;color:#211809!important;border:1px solid #eed39b}
+#root .plans .plan:not([data-theme="holiday"]) .club-action{background:#ffffff15!important;border:1px solid #ffffff35;color:#fff!important}
+#root .plans .plan button:disabled{opacity:.6}
+@media (prefers-reduced-motion:no-preference){
+ .plans.studio-page{animation:subscriptionEnter .25s cubic-bezier(.22,.75,.22,1) backwards}
+ @keyframes subscriptionEnter{from{opacity:0;transform:translateY(7px)}}
+}
+@media(prefers-reduced-motion:reduce){.plans.studio-page{animation:none!important}}
+#root .offers button:first-child svg.evergreen{width:91px;right:2px;top:-3px}
