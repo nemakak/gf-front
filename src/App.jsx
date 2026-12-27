@@ -62,7 +62,6 @@ const CATEGORIES = [
   { key: 'winter',    label: 'Зима',           emoji: '❄️' }, // Заменили autumn на winter
   { key: 'top',       label: 'Верх',           emoji: '👕' },
   { key: 'bottom',    label: 'Низ',            emoji: '👖' },
-  { key: 'shoes', label: 'Обувь' },
   { key: 'outerwear', label: 'Верхняя одежда', emoji: '🧥' },
   { key: 'suit',      label: 'Костюмы',        emoji: '🥼' },
   { key: 'dress',     label: 'Платья',         emoji: '👗' },
@@ -1137,6 +1136,19 @@ function OwnTriesScreen({ tries, unlimited, onBack, onToast, onUsed, onNoTries }
 }
 
 // ============ HISTORY ============
+// Keep personal results private: load directly, reveal only complete images.
+function HistoryPhoto({src,priority}){
+  const [state,setState]=useState('loading')
+  const [attempt,retry]=useState(0)
+  return <div className="history-photo">
+    {state!=='ready'&&<div className="history-placeholder">
+      <StudioIcon name="hanger" size={28}/>
+      {src&&state==='error'?<button onClick={()=>{setState('loading');retry(n=>n+1)}} className="history-retry">Загрузить снова</button>:<span>{src?'Загружаем фото…':'Фото недоступно'}</span>}
+    </div>}
+    {src&&<img key={attempt} src={src} alt="" decoding="async" loading={priority?'eager':'lazy'} fetchpriority={priority?'high':'auto'}
+      onLoad={()=>setState('ready')} onError={()=>setState('error')} className={state==='ready'?'is-ready':''}/>}
+  </div>
+}
 function HistoryScreen({ onBack }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1150,10 +1162,10 @@ function HistoryScreen({ onBack }) {
       {loading && <div className="text-center py-16 text-muted text-sm font-btn">Загрузка…</div>}
       {!loading && items.length === 0 && <EmptyState icon="dress" title="Пока пусто" text="Сделай первую примерку — она появится здесь" />}
       <div className="grid grid-cols-2 gap-3">
-        {items.map(it => (
+        {items.map((it,index) => (
           <div key={it.id} className="bg-card border border-border1 rounded-2xl overflow-hidden">
             <div className="aspect-[3/4]">
-              <img src={it.result_url} alt="" className="w-full h-full object-cover" onError={(e) => { e.target.src = 'https://placehold.co/400x500/1A1412/D4AF37?text=Style+Room'; }} />
+              <HistoryPhoto key={it.result_url} src={it.result_url} priority={index<4}/>
             </div>
             <div className="p-2.5">
               <div className="text-[10px] text-muted line-clamp-2 h-[26px] mb-2">{it.product_name || 'Товар'}</div>
@@ -1345,7 +1357,7 @@ function GiftScreen({ onBack, onToast, user }) {
     window.Telegram?.WebApp?.openTelegramLink?.(url) || window.open(url, '_blank');
   };
   return (
-    <main className="px-5 pt-6 pb-24 animate-fade-in">
+    <main className="px-5 pt-6 pb-24 animate-fade-in gift-screen">
       <button onClick={onBack} className="w-8 h-8 rounded-full border border-border2 flex items-center justify-center text-muted mb-5">←</button>
       <h1 className="text-2xl font-btn font-bold mb-2"><span className="section-name"><StudioIcon name="gift" size={23}/>Подарить подруге</span></h1>
       <p className="text-xs text-muted mb-5 font-btn">Купи примерки и отправь ссылку</p>
@@ -1353,18 +1365,18 @@ function GiftScreen({ onBack, onToast, user }) {
         <>
           <div className="bg-card border border-border1 rounded-3xl p-6 mb-5 text-center">
             <div className="flex items-center justify-center gap-5 mb-5">
-              <button onClick={() => setCount(c => Math.max(1, c - 1))} className="w-12 h-12 rounded-full border border-border2 text-2xl text-accent font-light">−</button>
+              <button onClick={() => setCount(c => Math.max(1, c - 1))} disabled={count<=1||loading} aria-label="Уменьшить количество" className="w-12 h-12 rounded-full border border-border2 text-2xl text-accent font-light">−</button>
               <div className="text-5xl font-btn font-bold min-w-[100px]">{count}</div>
-              <button onClick={() => setCount(c => Math.min(50, c + 1))} className="w-12 h-12 rounded-full border border-accentSoft text-2xl text-accent font-light">+</button>
+              <button onClick={() => setCount(c => Math.min(50, c + 1))} disabled={count>=50||loading} aria-label="Увеличить количество" className="w-12 h-12 rounded-full border border-accentSoft text-2xl text-accent font-light">+</button>
             </div>
             <div className="text-[10px] uppercase text-muted mb-1 font-btn">Итого</div>
             <div className="text-3xl font-btn font-bold">{total}<span className="text-accent text-xl ml-1">⭐️</span></div>
           </div>
-          <button onClick={create} disabled={loading} className="btn-shine w-full text-bg py-4 rounded-2xl text-xs font-bold uppercase disabled:opacity-40 font-btn">
+          <button onClick={create} disabled={loading} className="sr-btn sr-btn-ruby disabled:opacity-40">
             {loading ? 'Создаю…' : `Оплатить ${total}⭐️`}
           </button>
           <a href={BUY_STARS_URL} target="_blank" rel="noreferrer"
-            className="block w-full mt-2 text-center border border-border2 text-muted2 py-3 rounded-2xl text-xs font-btn uppercase active:scale-95">
+            className="sr-btn sr-btn-ghost mt-3">
             💰 Купить звёзды
           </a>
         </>
@@ -1374,7 +1386,7 @@ function GiftScreen({ onBack, onToast, user }) {
           <div className="text-xl font-btn font-bold mb-2">Подарок готов!</div>
           <div className="text-xs text-muted mb-5 font-btn">Отправь ссылку подруге</div>
           <div className="bg-bg border border-border1 rounded-2xl p-3 mb-4 break-all text-[10px] text-muted">{giftUrl}</div>
-          <button onClick={shareGift} className="btn-shine w-full text-bg py-4 rounded-2xl text-xs font-bold uppercase font-btn">📤 Поделиться</button>
+          <button onClick={shareGift} className="sr-btn sr-btn-ruby">📤 Поделиться</button>
           <button onClick={() => setGiftUrl('')} className="w-full mt-3 text-xs text-muted py-2 font-btn">Создать ещё один</button>
         </div>
       )}
@@ -2192,13 +2204,28 @@ function ProfileScreen({
         </button>
       </div>
       <section className="fitting-pass" aria-label="Баланс">
-        <svg viewBox="0 0 180 170" aria-hidden="true" fill="none">
-          {Array.from({length:8},(_,i)=><path key={i} d="M-25 178Q72 160 82 66T200-9" transform={'translate('+i*9+' '+i*4+')'} stroke="#e9cf89" strokeOpacity={.29-i*.024}/>)}
-          <path d="M127 0v34m-8 9v-9h16v9" stroke="#f3d697" strokeWidth="2"/>
-          <circle cx="127" cy="82" r="41" fill="#882325" stroke="#dfbc73"/>
-          <circle cx="127" cy="82" r="36" stroke="#fbc783" strokeDasharray="1 4"/>
-          <path d="M121 71a6 6 0 1 1 8 6q-2 .8-2 4l-20 12q-4 3 2 3h36q6 0 2-3l-20-12" stroke="#ffe0a2" strokeWidth="2.4" strokeLinecap="round"/>
-          <path d="M74 23q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11m86 94q1 8 7 9-6 1-7 9-1-8-7-9 6-1 7-9" fill="#ffe1a0"/>
+        <svg viewBox="0 0 180 170" aria-hidden="true" fill="none" className="profile-bauble">
+          <defs>
+            <radialGradient id="pass-ruby" cx=".28" cy=".2" r=".82"><stop stopColor="#f4a08b"/><stop offset=".32" stopColor="#b74449"/><stop offset=".72" stopColor="#8c2432"/><stop offset="1" stopColor="#471520"/></radialGradient>
+            <linearGradient id="pass-gold" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff3c8"/><stop offset=".45" stopColor="#e3c57c"/><stop offset="1" stopColor="#a77535"/></linearGradient>
+            <radialGradient id="pass-light"><stop stopColor="#ffdc9d" stopOpacity=".23"/><stop offset="1" stopColor="#ffdc9d" stopOpacity="0"/></radialGradient>
+            <clipPath id="pass-clip"><circle cx="124" cy="93" r="48"/></clipPath>
+          </defs>
+          <circle cx="124" cy="93" r="74" fill="url(#pass-light)"/>
+          <path d="M124 0v30" stroke="#e3c57c" strokeWidth="1.5"/>
+          <path d="M117 36v-5a7 7 0 0 1 14 0v5" stroke="url(#pass-gold)" strokeWidth="2"/>
+          <rect x="113" y="35" width="22" height="13" rx="3" fill="url(#pass-gold)"/>
+          <path d="M117 39v5m5-5v5m5-5v5m5-5v5" stroke="#a77535" strokeWidth=".8"/>
+          <circle cx="124" cy="93" r="48" fill="url(#pass-ruby)" stroke="url(#pass-gold)" strokeWidth="1.2"/>
+          <g clipPath="url(#pass-clip)">
+            <path d="M73 70Q124 97 175 70M72 115Q124 96 176 115M80 126Q124 109 168 126" stroke="url(#pass-gold)" strokeWidth="1.4"/>
+            <path d="M75 77Q124 102 173 77M75 119Q124 102 173 119" stroke="#ffe7ad" strokeOpacity=".7" strokeWidth=".8" strokeDasharray="1 3"/>
+            <path d="M90 73Q101 51 115 56" stroke="#fff1cd" strokeOpacity=".64" strokeWidth="3" strokeLinecap="round"/>
+            <path d="M88 79Q83 91 86 98" stroke="#fff1cd" strokeOpacity=".23" strokeWidth="2.2" strokeLinecap="round"/>
+            <path d="M117 84a6 6 0 1 1 9 5q-2 .8-2 4l-20 11q-3 2 2 2h36q5 0 2-2l-20-11" stroke="#ffedbc" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+            {[91,107,141,157].map((x,i)=><path key={x} d={'M'+x+' '+(i%2?81:111)+'l2 4 4 2-4 2-2 4-2-4-4-2 4-2z'} fill="#f3d58b" opacity=".8"/>)}
+          </g>
+          <path d="M65 34l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM166 136l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#e3c57c"/>
         </svg>
         <span>Доступно примерок</span>
         <strong>{Date.parse(user?.unlimited_until)>Date.now()?'∞':Number(user?.balance||0)+Number(mySub?.tries_left||0)}</strong>
@@ -2493,6 +2520,7 @@ function BonusNotice({onOpen}){
 }
 
 function CatalogScreen({ onOpenTree, catalog, loading, error, retry, category, setCategory, onPick, likedIds, onLike, onOpenSubs, banner, inviteLink, hasActiveSub, onOpenOwn, referral, onOpenReferrals, onOpenClub }) {
+  const clothes=useMemo(()=>catalog.filter(item=>item.category!=='shoes'),[catalog]);
   return (
     <main className="studio-page studio-catalog animate-fade-in">
       <CatalogTop
@@ -2508,11 +2536,11 @@ function CatalogScreen({ onOpenTree, catalog, loading, error, retry, category, s
           <p>Не удалось загрузить каталог.</p>
           <button onClick={retry} className="club-action">Попробовать ещё раз</button>
         </div>
-      ) : catalog.length === 0 ? (
+      ) : clothes.length === 0 ? (
         <EmptyState icon="bag" title={category === 'personal' ? 'Пока нечего показать' : 'Каталог пуст'}
           text={category === 'personal' ? 'Посмотри несколько товаров — мы подберём похожие' : 'Заходи чуть позже'} />
       ) : (
-        <ProductGrid key={category} items={catalog} onPick={onPick} likedIds={likedIds} onLike={onLike}/>
+        <ProductGrid key={category} items={clothes} onPick={onPick} likedIds={likedIds} onLike={onLike}/>
       )}
       <BonusNotice onOpen={onOpenClub}/>
       <CatalogInvite link={inviteLink} />

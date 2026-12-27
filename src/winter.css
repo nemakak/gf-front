@@ -394,3 +394,22 @@ body .profile-library button{font-size:clamp(10px,2.77vw,13px)}
 }
 @media(prefers-reduced-motion:reduce){.plans.studio-page{animation:none!important}}
 #root .offers button:first-child svg.evergreen{width:91px;right:2px;top:-3px}
+
+/* Unify the Catalog and Club entrances; only composited properties animate. */
+@media(prefers-reduced-motion:no-preference){
+ .studio-catalog.animate-fade-in,.plans.studio-page,.studio-page.club.animate-fade-in{animation:catalogClubEnter .32s cubic-bezier(.22,.75,.22,1) backwards;transform-origin:left bottom}
+ @keyframes catalogClubEnter{from{opacity:0;transform:translate(-9px,9px) scale(.99)}to{opacity:1;transform:translate(0,0) scale(1)}}
+}
+@media(prefers-reduced-motion:reduce){
+ .studio-catalog.animate-fade-in,.plans.studio-page,.studio-page.club.animate-fade-in{animation:none!important}
+}
+.gift-screen .sr-btn{min-height:48px}
+.gift-screen button:disabled{opacity:.55}
+.gift-screen .sr-btn-ghost{font-size:12px}
+.fitting-pass>svg.profile-bauble{right:0;width:46%;height:100%;max-width:180px}
+.history-photo{position:relative;width:100%;height:100%;overflow:hidden;background:#122e26}
+.history-photo img{width:100%;height:100%;object-fit:cover;opacity:0}
+.history-photo img.is-ready{opacity:1}
+.history-placeholder{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:8px;color:var(--muted);padding:10px;text-align:center;font-size:10px}
+.history-placeholder svg{color:var(--gold)}
+.history-retry{padding:9px 6px;border:var(--line);border-radius:11px;color:var(--gold);font-size:10px}
