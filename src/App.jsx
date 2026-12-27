@@ -336,69 +336,93 @@ function ProductCard({ index=99, item, onPick, selected, onToggle, liked, onLike
 
 // ============ BEFORE/AFTER ============
 function BeforeAfter({ before, after }) {
-  const [pos, setPos] = useState(50);
-  const [afterLoaded, setAfterLoaded] = useState(false);
-  const [beforeLoaded, setBeforeLoaded] = useState(false);
   const ref = useRef(null);
+  const position = useRef(50);
+  const pending = useRef(50);
+  const frame = useRef(0);
+  const drag = useRef(null);
+  const [images, setImages] = useState({ before: 'loading', after: 'loading' });
+  const comparable = !!before && images.before === 'ready' && images.after === 'ready';
+  const afterReady = images.after === 'ready';
 
-  const handleMove = (clientX) => {
-    const el = ref.current; if (!el) return;
-    const r = el.getBoundingClientRect();
-    const p = Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
-    setPos(p);
+  const update = (value) => {
+    pending.current = Math.max(0, Math.min(100, value));
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      position.current = pending.current;
+      ref.current?.style.setProperty('--split', position.current + '%');
+      ref.current?.setAttribute('aria-valuenow', String(Math.round(position.current)));
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  const move = (e) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.active) {
+      if (Math.abs(e.clientX - d.x) < 5) return;
+      d.active = true;
+    }
+    update(100 * (e.clientX - d.left) / d.width);
+  };
+  const end = (e) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    if (e.type === 'pointerup') update(100 * (e.clientX - d.left) / d.width);
+    drag.current = null;
+  };
+  const onKey = (e) => {
+    const values = { ArrowLeft: pending.current - 5, ArrowDown: pending.current - 5,
+      ArrowRight: pending.current + 5, ArrowUp: pending.current + 5, Home: 0, End: 100 };
+    if (!(e.key in values)) return;
+    e.preventDefault();
+    update(values[e.key]);
   };
 
-  const ready = afterLoaded && beforeLoaded;
+  return <div ref={ref} className="fit-compare" data-ready={comparable}
+    role={comparable ? 'slider' : undefined} tabIndex={comparable ? 0 : undefined}
+    aria-label={comparable ? 'Сравнение до и после' : undefined}
+    aria-valuemin={comparable ? 0 : undefined} aria-valuemax={comparable ? 100 : undefined}
+    aria-valuenow={comparable ? 50 : undefined}
+    onKeyDown={comparable ? onKey : undefined}
+    onPointerDown={(e) => {
+      if (!comparable || !e.isPrimary || e.button !== 0) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      if (!r.width) return;
+      drag.current = { id: e.pointerId, x: e.clientX, left: r.left, width: r.width, active: e.pointerType === 'mouse' };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      move(e);
+    }}
+    onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
+    <img className="fit-after" src={after} alt="Результат примерки" draggable={false}
+      onLoad={() => setImages(v => ({...v,after:'ready'}))}
+      onError={() => setImages(v => ({...v,after:'error'}))} />
+    {before && <img className="fit-before" src={before} alt="Исходное фото" draggable={false}
+      onLoad={() => setImages(v => ({...v,before:'ready'}))}
+      onError={() => setImages(v => ({...v,before:'error'}))} />}
+    {!afterReady || (before && images.before === 'loading') ? <div className="fit-image-status" role="status">
+      {images.after === 'error' ? 'Не удалось загрузить фото' : <><span className="fit-spinner" />Загружаем результат…</>}
+    </div> : null}
+    {comparable && <>
+      <span className="fit-label fit-label-before">До</span>
+      <span className="fit-label fit-label-after">После</span>
+      <div className="fit-divider" aria-hidden="true"><span className="fit-thumb">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5M3 12h18"/></svg>
+      </span></div>
+    </>}
+    {afterReady && (!before || images.before === 'error') && <span className="fit-label fit-label-after">После</span>}
+  </div>;
+}
 
-  return (
-    <div ref={ref} className="relative w-full rounded-2xl overflow-hidden select-none border border-border1 bg-card aspect-[3/4]"
-      onMouseMove={(e) => e.buttons === 1 && handleMove(e.clientX)}
-      onMouseDown={(e) => handleMove(e.clientX)}
-      onTouchMove={(e) => handleMove(e.touches[0].clientX)}
-      onTouchStart={(e) => handleMove(e.touches[0].clientX)}>
-
-      {/* Лоадер пока грузятся обе картинки */}
-      {!ready && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-bgSoft via-card to-bgSoft z-20">
-          <div className="absolute inset-0 shimmer" />
-          <div className="relative z-10 flex flex-col items-center gap-3">
-            <div className="w-10 h-10 rounded-full border-2 border-accent/30 border-t-accent animate-spin" />
-            <div className="text-xs text-muted font-btn">Загружаем результат…</div>
-          </div>
-        </div>
-      )}
-
-      {/* After — фон */}
-      <img
-        src={after}
-        alt="after"
-        onLoad={() => setAfterLoaded(true)}
-        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`}
-      />
-
-      {/* Before — обрезается по width */}
-      <div className="absolute inset-0 overflow-hidden transition-opacity duration-500" style={{ width: `${pos}%`, opacity: ready ? 1 : 0 }}>
-        <img
-          src={before}
-          alt="before"
-          onLoad={() => setBeforeLoaded(true)}
-          className="absolute inset-0 h-full object-cover"
-          style={{ width: ref.current?.offsetWidth || '100vw', maxWidth: 'none' }}
-        />
-      </div>
-
-      {/* Ползунок и метки — только после загрузки */}
-      {ready && (
-        <>
-          <div className="absolute top-0 bottom-0 w-0.5 bg-white/80 pointer-events-none" style={{ left: `${pos}%` }}>
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white shadow-lg flex items-center justify-center text-black text-sm font-bold">⇆</div>
-          </div>
-          <div className="absolute top-3 left-3 px-2 py-1 rounded-full bg-black/60 backdrop-blur text-white text-[9px] uppercase tracking-wider2 pointer-events-none font-btn">До</div>
-          <div className="absolute top-3 right-3 px-2 py-1 rounded-full bg-black/60 backdrop-blur text-white text-[9px] uppercase tracking-wider2 pointer-events-none font-btn">После</div>
-        </>
-      )}
-    </div>
-  );
+function ResultIcon({ name }) {
+  const paths = {
+    download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+    share: 'M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2',
+    story: 'M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3m8-8v8m-4-4h8',
+    back: 'm14 6-6 6 6 6M8 12h13',
+    external: 'M7 17 17 7M7 7h10v10'
+  };
+  return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>;
 }
 
 // ============ LOADING ============
@@ -3119,22 +3143,25 @@ const fileRef = useRef(null);
       {tab === 'loading' && <StudioLoading label="Создаём образ по фото" />}
 
       {tab === 'result' && (
-        <main className="px-5 pt-5 animate-fade-in">
-          <div className="text-[10px] uppercase text-muted mb-3 font-btn">Результат</div>
-          {resultImage && humanImg && <div className="mb-5 animate-scale-in"><BeforeAfter before={humanImg} after={resultImage} /></div>}
+        <main className="fit-result">
+          <header className="fit-result-header">
+            <button type="button" className="fit-back" onClick={resetTryOn} aria-label="Вернуться в каталог"><ResultIcon name="back"/></button>
+            <h1>Результат примерки</h1>
+          </header>
           {resultImage ? (
             <>
-              <div className="grid grid-cols-2 gap-3 mb-3">
-                <button onClick={() => downloadImage(resultImage, `style-room-${selected?.wb_id || 'result'}.jpg`)} className="w-full bg-accent text-bg py-4 rounded-2xl text-xs font-bold uppercase font-btn">📥 Скачать</button>
-                <button onClick={() => shareTryOn(resultImage, selected, user?.tg_id)} className="w-full border border-accentSoft text-accent py-4 rounded-2xl text-xs font-bold uppercase font-btn">📤 Поделиться</button>
+              <BeforeAfter key={resultImage} before={humanImg} after={resultImage} />
+              {humanImg && <p className="fit-caption">Потяни ползунок, чтобы сравнить</p>}
+              <div className="fit-actions">
+                <button className="fit-action fit-primary" onClick={() => downloadImage(resultImage, `style-room-${selected?.wb_id || 'result'}.jpg`)}><ResultIcon name="download"/>Скачать</button>
+                <button className="fit-action" onClick={() => shareTryOn(resultImage, selected, user?.tg_id)}><ResultIcon name="share"/>Поделиться</button>
+                {typeof window !== 'undefined' && window.Telegram?.WebApp?.shareToStory && (
+                  <button className="fit-action fit-wide" onClick={() => shareToStory(resultImage, selected, user?.tg_id)}><ResultIcon name="story"/>Выложить в сторис</button>
+                )}
               </div>
-              {typeof window !== 'undefined' && window.Telegram?.WebApp?.shareToStory && (
-                <button onClick={() => shareToStory(resultImage, selected, user?.tg_id)} className="xmas-cta w-full py-4 rounded-2xl text-xs font-bold uppercase font-btn mb-3 active:scale-[0.98] transition">📸 Выложить в сторис</button>
-              )}
-              <a href={wbUrl(selected?.wb_id)} target="_blank" rel="noreferrer" className="block w-full border border-border2 text-muted2 text-center py-3 rounded-2xl text-xs uppercase mb-3 font-btn">🛍 Открыть на WB</a>
+              {selected?.wb_id && <a className="fit-wb" href={wbUrl(selected.wb_id)} target="_blank" rel="noreferrer"><StudioIcon name="bag" size={18}/>Открыть на WB<ResultIcon name="external"/></a>}
             </>
           ) : <EmptyState icon="spark" title="Не получилось" text="Попробуй другое фото или товар" />}
-          <button onClick={resetTryOn} className="w-full border border-border2 text-muted2 py-4 rounded-2xl text-sm font-btn">Вернуться</button>
         </main>
       )}
 
