@@ -120,8 +120,8 @@ body .plans .ice p,.ice .cost span{color:#f6eaf2}
 .ornament[data-locked=true] span:after{display:none}
 .flying-charm{position:fixed;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;pointer-events:none;z-index:110;box-shadow:0 0 32px #ffcd64aa}
 @media(prefers-reduced-motion:no-preference){
- .hanging .fir>svg{animation:shakeFir .24s .37s ease-in-out;transform-origin:50% 95%}
- @keyframes shakeFir{30%{transform:rotate(2deg)}72%{transform:rotate(-1.6deg)}}
+ .hanging .fir{animation:shakeFir .26s .35s ease-in-out;transform-origin:50% 95%}
+ @keyframes shakeFir{30%{transform:rotate(.55deg)}72%{transform:rotate(-.35deg)}}
 }
 @media(prefers-reduced-motion:reduce){.ornament span,.launch small{animation:none}}
 
@@ -317,7 +317,7 @@ body .studio-nav button{font-size:10px}
 }
 @keyframes slot-in{from{transform:scale(.75);opacity:0}}
 @media(prefers-reduced-motion:reduce),(update:slow){
- .fir .ornament span,.winter i,.tree-star,.hanging .fir>svg{animation:none}
+ .fir .ornament span,.winter i,.tree-star,.hanging .fir{animation:none}
 }
 .section-art,.medal-art{display:grid;place-items:center;position:relative;margin:0 auto 20px;width:94px;aspect-ratio:1;border:var(--line);border-radius:50%;background:radial-gradient(ellipse at 32% 17%,#2b684d,#0b2f24 76%);color:var(--gold)}
 .section-art:before,.medal-art:before{content:'';position:absolute;inset:6px;border:1px dashed #e2bd7261;border-radius:inherit}
@@ -332,4 +332,19 @@ body .profile-library button{font-size:clamp(10px,2.77vw,13px)}
 @media(max-width:370px){.profile-perks small{font-size:9px}}
 @media(prefers-reduced-motion:no-preference) and (update:fast){
  .section-art,.section-name,.profile-id{animation:rise .19s ease-out backwards}
+}
+
+#root .wishes .fir{aspect-ratio:1;width:min(100%,348px,clamp(272px,42svh,348px));margin:12px auto}
+.fir-photo{display:block;width:100%;height:auto;pointer-events:none}
+.fir-slot::before{background:#0718149e;border-color:#ffe8b7b0}
+.next-slot::before{background:var(--metal);border-color:#ffefb6}
+.fir .ornament span{animation-duration:6s;transform-origin:50% -3px}
+.wish-shade .wish-sheet>*{animation:none}
+.wish-sheet button,.fir button{transition:none}
+.admin-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.admin-options button{background:var(--glass);border:var(--line);border-radius:16px;padding:14px 6px;font-size:12px}
+.admin-options [aria-pressed=true]{background:var(--metal);color:#071814}
+@media(prefers-reduced-motion:no-preference) and (update:fast){
+ .fir-photo{animation:firReveal .28s ease-out}
+ @keyframes firReveal{from{opacity:0;transform:translateY(4px)}}
 }

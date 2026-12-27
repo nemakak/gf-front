@@ -1384,137 +1384,17 @@ function GiftScreen({ onBack, onToast, user }) {
 
 // ============ ADMIN SCREEN ============
 function AdminScreen({ user, onBack, onToast, onCatalogRefreshed }) {
-  const [tab, setTab] = useState('refresh');
-  const [loading, setLoading] = useState(null);
-  const [last, setLast] = useState(null);
-
-  const CATS = [
-    { key: 'autumn',    label: 'Осень',           emoji: '🍂' },
-    { key: 'top',       label: 'Верх',            emoji: '👕' },
-    { key: 'bottom',    label: 'Низ',             emoji: '👖' },
-    { key: 'outerwear', label: 'Верхняя одежда',  emoji: '🧥' },
-    { key: 'suit',      label: 'Костюмы',         emoji: '🥼' },
-    { key: 'dress',     label: 'Платья',          emoji: '👗' },
-  ];
-
-  const refresh = (category) => {
-    if (!user?.is_admin) return onToast('Нет доступа');
-    if (loading) return onToast('Уже идёт пополнение');
-
-    setLoading(category);
-    setLast(null);
-    const startedAt = Date.now();
-    localStorage.setItem('admin_refresh_started', JSON.stringify({ category, startedAt }));
-    onToast(`🔄 Пополняю…`);
-    haptic('medium');
-
-    postApi('/api/admin/refresh-catalog', { category })
-      .then((d) => {
-        const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
-        const result = { category, elapsed, ...d };
-        setLast(result);
-        setLoading(null);
-        localStorage.removeItem('admin_refresh_started');
-        localStorage.setItem('admin_last_refresh', JSON.stringify(result));
-
-        if (d.success) {
-          onToast(`✅ +${d.added || 0} за ${elapsed}с`);
-          onCatalogRefreshed?.();
-        } else {
-          onToast(`❌ ${d.reason || d.error || 'Ошибка'}`);
-        }
-      })
-      .catch((e) => {
-        setLast({ category, success: false, reason: 'Ошибка сети: ' + e.message });
-        setLoading(null);
-        localStorage.removeItem('admin_refresh_started');
-        onToast('❌ Ошибка сети');
-      });
-  };
-
-  useEffect(() => {
-    try {
-      const started = localStorage.getItem('admin_refresh_started');
-      if (started) {
-        const { category, startedAt } = JSON.parse(started);
-        if (Date.now() - startedAt > 60000) localStorage.removeItem('admin_refresh_started');
-        else setLoading(category);
-      }
-      const lastStr = localStorage.getItem('admin_last_refresh');
-      if (lastStr) setLast(JSON.parse(lastStr));
-    } catch {}
-  }, []);
-
+  const [tab,setTab]=useState('usersubs')
+  if(user?.is_admin!==true||user.is_banned)return null
   return (
-    <main className="px-5 pt-6 pb-24 animate-fade-in">
-      <button onClick={onBack} className="w-8 h-8 rounded-full border border-border2 flex items-center justify-center text-muted mb-5">←</button>
-      <div className="text-[10px] uppercase text-accent mb-1 font-btn">👑 Только для админа</div>
-      <h1 className="text-2xl font-btn font-bold mb-2">Админка</h1>
-      <p className="text-xs text-muted mb-5 font-btn">Пополнение и подчистка</p>
-
-     <div className="grid grid-cols-2 gap-2 mb-6">
-  <button onClick={() => setTab('refresh')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'refresh' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>🔄 Пополнение</button>
-  <button onClick={() => setTab('cleanup')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'cleanup' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>🧹 Подчистка</button>
-  <button onClick={() => setTab('banner')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'banner' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>📢 Баннер</button>
-  <button onClick={() => setTab('subs')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'subs' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>👑 Тарифы</button>               <button onClick={() => setTab('usersubs')} className={`py-3 rounded-2xl border text-xs font-bold uppercase tracking-wider2 font-btn ${tab === 'usersubs' ? 'bg-accent text-bg border-accent' : 'border-border2 text-muted'}`}>👥 Юзеры</button>
-</div>
-
-      {tab === 'refresh' && (
-        <>
-          <button
-            onClick={() => refresh('all')}
-            disabled={!!loading}
-            className="w-full bg-accent text-bg py-5 rounded-3xl text-xs font-bold uppercase tracking-wider2 mb-2 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2 font-btn"
-          >
-            {loading === 'all'
-              ? <><span className="inline-block w-4 h-4 border-2 border-bg/40 border-t-bg rounded-full animate-spin" /> Пополняю…</>
-              : <>🚀 Пополнить всё разом</>}
-          </button>
-          <p className="text-[10px] text-muted text-center mb-5 font-btn">Можно уйти — пополнение продолжится</p>
-
-          <div className="text-[10px] uppercase text-muted mb-3 font-btn">Отдельные разделы</div>
-          <div className="grid grid-cols-2 gap-3 mb-5">
-            {CATS.map(c => (
-              <button key={c.key} onClick={() => refresh(c.key)} disabled={!!loading}
-                className="bg-card border border-border1 rounded-2xl p-4 text-left active:scale-[0.98] disabled:opacity-50 transition">
-                <div className="text-3xl mb-2">{c.emoji}</div>
-                <div className="text-xs font-bold mb-1 text-title font-btn">{c.label}</div>
-                <div className="text-[10px] text-accent font-semibold font-btn">
-                  {loading === c.key ? '⏳ Загрузка…' : '🔄 Пополнить'}
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {loading && (
-            <div className="rounded-2xl p-4 border border-accent bg-accent/10 mb-5 animate-pulse">
-              <div className="flex items-center gap-3">
-                <span className="inline-block w-4 h-4 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
-                <div className="text-xs font-bold text-accent font-btn">Идёт пополнение…</div>
-              </div>
-            </div>
-          )}
-
-          {last && !loading && (
-            <div className={`rounded-2xl p-4 border mb-5 ${last.success ? 'bg-card border-accentSoft' : 'bg-card border-red-500/40'}`}>
-              <div className="text-xs font-bold mb-2 font-btn">
-                {last.success ? '✅ Готово' : '❌ Ошибка'} · {last.category === 'all' ? 'всё разом' : last.category}
-                {last.elapsed && <span className="text-muted font-normal"> · {last.elapsed}с</span>}
-              </div>
-              {last.success ? (
-                <div className="text-[11px] text-muted2 space-y-0.5 font-btn">
-                  <div>➕ Новых: <b className="text-accent">{last.added || 0}</b></div>
-                  <div>🔄 Обновлено: <b>{last.updated || 0}</b></div>
-                  <div>⊘ Пропущено: <b>{last.failed || 0}</b></div>
-                </div>
-              ) : (
-                <div className="text-[11px] text-muted2 leading-relaxed break-words font-btn">{last.reason || 'Не удалось'}</div>
-              )}
-            </div>
-          )}
-        </>
-      )}
-
+    <main className="studio-page">
+      <button className="sr-back" onClick={onBack}>← Назад</button>
+      <p className="sr-eyebrow">GF Style Room</p>
+      <h1 className="studio-title">Админка</h1>
+      <div className="admin-options">
+        {Object.entries({usersubs:'Пользователи',cleanup:'Товары',subs:'Подписки',banner:'Баннер'}).map(([id,label])=>
+          <button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}
+      </div>
       {tab === 'cleanup' && <AdminCleanup onToast={onToast} onCatalogRefreshed={onCatalogRefreshed} />}
 {tab === 'banner' && <AdminBanner onToast={onToast} />}
 {tab === 'subs' && <AdminSubscriptions onToast={onToast} />}
@@ -1547,7 +1427,10 @@ function AdminUserSubs({ onToast }) {
     finally { setLoading(false); }
   }, [q, onToast]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timer=setTimeout(load,q.trim()?250:0)
+    return ()=>clearTimeout(timer)
+  }, [load,q]);
 
   const openUser = async (u) => {
     setSelectedUser(u);
@@ -2766,6 +2649,10 @@ const fileRef = useRef(null);
         }
         api(`/api/banner`).then(r => r.body).then(b => { if (b.success && b.banner) setBanner(b.banner); }).catch(() => {});
         api(`/api/subscriptions`).then(r => r.body).then(s => { if (s.success && s.items) setSubs(s.items); }).catch(() => {});
+        if(new URLSearchParams(location.search).get('admin')==='1'&&d.user.is_admin===true&&!d.user.is_banned){
+          setScreen('admin')
+          return
+        }
         if (d.one_time_message) setOneTimeMsg(d.one_time_message);
         if (!tree && !d.user.onboarded && localStorage.getItem('gf_onboarded') !== '1') setShowOnboarding(true);
         else if (!tree && !d.user.personalized && !/(?:^|_)p\d{5,12}(?:_|$)/.test(sp)) setShowPersonalization(true); // у пришедших по ссылке на вещь тест не мешает
@@ -3096,7 +2983,7 @@ const fileRef = useRef(null);
   if (screen === 'leaderboard') return <><LeaderboardScreen onBack={() => setScreen(null)} onPick={handleProductPick} user={user} myRank={myRank} />{nav}</>;
   if (screen === 'gift') return <><GiftScreen onBack={() => setScreen('subs')} onToast={showToast} user={user} />{nav}</>;
   if (screen === 'test') return <><StyleTestScreen onBack={() => setScreen(null)} onPick={handleProductPick} />{nav}</>;
-  if (screen === 'admin') return <><AdminScreen user={user} onBack={() => setScreen(null)} onToast={showToast} onCatalogRefreshed={() => loadCatalog(category)} />{nav}</>;
+  if (screen === 'admin' && user.is_admin===true && !user.is_banned) return <>{toast&&<div className="sr-toast">{toast}</div>}<AdminScreen user={user} onBack={() => setScreen(null)} onToast={showToast} onCatalogRefreshed={() => loadCatalog(category)} />{nav}</>;
 
     return (
     <Page key={tab}>

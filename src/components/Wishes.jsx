@@ -21,8 +21,9 @@ function Charm({shape,size=23}){
 }
 const Fir=memo(function Fir({toys,onPick,flying,canAdd}){
  const reduced=useReducedMotion()
+ const [failed,setFailed]=useState(false)
  return <div className="fir">
-   <Evergreen/>
+   {failed?<Evergreen/>:<img className="fir-photo" src="/wish-fir.webp" width="800" height="800" decoding="async" fetchpriority="high" alt="" onError={()=>setFailed(true)}/>}
    {spots.map(([x,y],i)=>{
      const t=toys[i],style={left:x/3.2+'%',top:y/3.48+'%'}
      if(!t){
@@ -100,14 +101,15 @@ export default function Wishes({onBack,initial}){
  const toggle=(label,v,change,disabled=false)=><label className="wish-switch">{label}<input type="checkbox" checked={v} disabled={disabled} onChange={e=>change(e.target.checked)}/></label>
  return <main className={'wishes'+(flight?' hanging':'')} ref={root}>
   {flight?.end&&!still&&<motion.span className="flying-charm" initial={{x:flight.x,y:flight.y}}
-   animate={{x:[flight.x,(flight.x+flight.end[0])/2+28,flight.end[0]],y:[flight.y,flight.end[1]-48,flight.end[1]],scale:[1,1.35,.88]}}
-   transition={{duration:.62,ease:'easeInOut'}} onAnimationComplete={()=>fly(null)}><Charm shape={shape}/></motion.span>}
+   animate={{x:[flight.x,(flight.x+flight.end[0])/2+18,flight.end[0]],y:[flight.y,flight.end[1]-20,flight.end[1]],scale:[1,1.1,.8]}}
+   transition={{duration:.48,times:[0,.7,1],ease:[[.23,.65,.36,1],[.42,0,.58,1]]}} onAnimationComplete={()=>fly(null)}><Charm shape={shape}/></motion.span>}
   <div className="wish-top"><button className="sr-back" aria-label="Назад" onClick={onBack}><StudioIcon name="chevron" size={20}/></button>
     <h1 className="studio-title">Ёлка желаний</h1></div>
   <div className="game-tabs"><button aria-pressed={!santa} onClick={()=>switchMode(false)}><StudioIcon name="fir" size={17}/>Ёлка</button><button aria-pressed={santa} onClick={()=>switchMode(true)}><StudioIcon name="gift" size={17}/>Тайный Санта</button></div>
+  {!santa&&<link rel="preload" as="image" href="/wish-fir.webp"/>}
   {santa?<Santa call={call}/>:<>
   <p className="wish-lead">{!data?'Загрузка…':data.empty?'Собери пожелания от друзей':data.mine?'Собери пожелания от друзей':'Оставь пожелание другу'}</p>
-  {data&&<motion.section initial={{opacity:0,scale:still?1:.94}} animate={{opacity:1,scale:1}} transition={spring}>
+  {data&&<motion.section initial={{opacity:0}} animate={{opacity:1}} transition={{duration:.16}}>
     {!data.empty&&<Letters key={data.slug} data={data} call={call} share={share}/>}
     <Fir canAdd={!data.empty&&!data.own&&!busy&&!flight} toys={toys} onPick={show} flying={flight?.n}/>
     {data.empty?<><label className="wish-date">Открыть пожелания
