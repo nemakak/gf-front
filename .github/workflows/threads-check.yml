@@ -1,0 +1,39 @@
+name: Threads · проверка без публикаций
+on:
+  push:
+    branches: [feature/gf-threads]
+    paths: ['.github/workflows/threads-check.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  identity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify profiles and permissions
+        env:
+          A: ${{ secrets.THREADS_TOKEN_THEMOMMYLUX }}
+          B: ${{ secrets.THREADS_TOKEN_NE_MAKAKK }}
+          DB: ${{ secrets.THREADS_DATABASE_URL }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,sys
+          failed=False
+          for key,name in [('A','themommylux'),('B','ne_makakk')]:
+              def get(path):
+                  req=urllib.request.Request('https://graph.threads.net/v1.0/me'+path,headers={'Authorization':'Bearer '+os.environ[key]})
+                  with urllib.request.urlopen(req,timeout=12) as res: return json.load(res)
+              try:
+                  if not os.environ[key]: raise ValueError()
+                  ok=get('?fields=id,username')['username'].lower()==name
+                  print(name,'identity OK' if ok else 'MISMATCH')
+                  failed |= not ok
+                  if ok:
+                      get('/threads_publishing_limit?fields=quota_usage')
+                      print(name,'quota readable')
+              except Exception as e:
+                  print(name,'check failed',getattr(e,'code','missing or unavailable'))
+                  failed=True
+          print('Database secret present:',bool(os.environ['DB']))
+          sys.exit(failed)
+          PY
