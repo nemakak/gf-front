@@ -388,21 +388,8 @@ body .profile-library button{font-size:clamp(10px,2.77vw,13px)}
 #root .plans .plan[data-theme="holiday"] .club-action{background:var(--metal)!important;color:#211809!important;border:1px solid #eed39b}
 #root .plans .plan:not([data-theme="holiday"]) .club-action{background:#ffffff15!important;border:1px solid #ffffff35;color:#fff!important}
 #root .plans .plan button:disabled{opacity:.6}
-@media (prefers-reduced-motion:no-preference){
- .plans.studio-page{animation:subscriptionEnter .25s cubic-bezier(.22,.75,.22,1) backwards}
- @keyframes subscriptionEnter{from{opacity:0;transform:translateY(7px)}}
-}
-@media(prefers-reduced-motion:reduce){.plans.studio-page{animation:none!important}}
 #root .offers button:first-child svg.evergreen{width:91px;right:2px;top:-3px}
 
-/* Unify the Catalog and Club entrances; only composited properties animate. */
-@media(prefers-reduced-motion:no-preference){
- .studio-catalog.animate-fade-in,.plans.studio-page,.studio-page.club.animate-fade-in{animation:catalogClubEnter .32s cubic-bezier(.22,.75,.22,1) backwards;transform-origin:left bottom}
- @keyframes catalogClubEnter{from{opacity:0;transform:translate(-9px,9px) scale(.99)}to{opacity:1;transform:translate(0,0) scale(1)}}
-}
-@media(prefers-reduced-motion:reduce){
- .studio-catalog.animate-fade-in,.plans.studio-page,.studio-page.club.animate-fade-in{animation:none!important}
-}
 .gift-screen .sr-btn{min-height:48px}
 .gift-screen button:disabled{opacity:.55}
 .gift-screen .sr-btn-ghost{font-size:12px}
@@ -413,3 +400,17 @@ body .profile-library button{font-size:clamp(10px,2.77vw,13px)}
 .history-placeholder{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:8px;color:var(--muted);padding:10px;text-align:center;font-size:10px}
 .history-placeholder svg{color:var(--gold)}
 .history-retry{padding:9px 6px;border:var(--line);border-radius:11px;color:var(--gold);font-size:10px}
+
+
+/* One screen transition, matching Search's original 500ms fade + gentle scale. */
+@media(prefers-reduced-motion:no-preference){
+ #root main{animation:fadeIn .5s ease-out backwards;transform-origin:50% min(50vh,320px)}
+ /* Let the screen move as a unit, not each heading or panel at a different speed. */
+ #root main :is(.section-name,.section-art,.profile-id,.profile-library,.profile-perks,.offers button,.studio-shortcuts button,.sr-row){animation:none}
+ /* Results that arrive after a screen opens fade in without a second scale. */
+ #root main :is(.studio-product,.club-panel:not(.plan),.animate-fade-in:not(.fixed)){animation:screenContentFade .32s ease-out backwards}
+ @keyframes screenContentFade{from{opacity:0}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+ #root main,#root main :is(.studio-product,.club-panel,.animate-fade-in){animation:none!important}
+}
