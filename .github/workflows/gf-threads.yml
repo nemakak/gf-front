@@ -1,0 +1,30 @@
+name: GF Threads
+on:
+  schedule:
+    - cron: '17 6,9,12,15,18 * * *'
+  workflow_dispatch:
+  push:
+    branches: [feature/gf-threads]
+    paths: ['threads/*.mjs', '.github/workflows/gf-threads.yml']
+permissions:
+  contents: read
+concurrency:
+  group: gf-threads
+  cancel-in-progress: false
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test threads/test.mjs
+      - run: node threads/worker.mjs
+        env:
+          THREADS_DATABASE_URL: ${{ secrets.THREADS_DATABASE_URL }}
+          THREADS_TOKEN_THEMOMMYLUX: ${{ secrets.THREADS_TOKEN_THEMOMMYLUX }}
+          THREADS_TOKEN_NE_MAKAKK: ${{ secrets.THREADS_TOKEN_NE_MAKAKK }}
