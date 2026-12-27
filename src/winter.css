@@ -146,7 +146,7 @@ body :is(button,input,textarea,select,nav,label,h1,h2,h3,h4,span,b,strong,small,
 #root :is(h1,h2,h3,h4,.studio-title,.sr-h2,.sr-num):not(.studio-product *){
  font-weight:750;font-style:normal;box-shadow:none!important;letter-spacing:-.02em
 }
-body .studio-product,body .studio-product *{font-family:var(--font-body)!important}
+body .studio-product,body .studio-product *:not(.studio-product-actions > button){font-family:var(--font-body)!important}
 body .studio-product :is(.studio-product-title,.studio-product-actions a,.studio-price){font-weight:600;letter-spacing:normal}
 body .offers button:first-child b{font-size:15px;letter-spacing:-.02em}
 body .offers b{font-size:12px}
@@ -201,7 +201,7 @@ body .studio-nav button{font-size:10px}
 .promo-mark,.photo-pending{display:grid;place-items:center;color:var(--gold)}
 .promo-mark{width:60px;height:60px;margin:0 auto 16px;background:linear-gradient(145deg,#25624b,#0b281f);border:var(--line);border-radius:20px}
 .photo-pending{position:absolute;inset:0;background:linear-gradient(145deg,#153f32,#0c261e);color:#e3c57c77}
-#root .studio-product-actions button{font-family:var(--font-display)!important;letter-spacing:-.02em;font-weight:700}
+#root .studio-product .studio-product-actions > button{font-family:var(--font-display)!important;font-size:clamp(11px,3.05vw,12px);letter-spacing:-.02em;font-weight:700}
 #root .studio-product :is(.studio-like,.studio-price){backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#071814b8}
 #root .studio-like[aria-pressed=true]{background:var(--ruby)!important}
 #root .club-link,#root .sr-btn-ghost{background:linear-gradient(140deg,#19513f,#0e382d)!important;color:#f7f5ef!important;border:var(--line);border-radius:16px}
