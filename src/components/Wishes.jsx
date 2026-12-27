@@ -1,10 +1,10 @@
 import Evergreen,{spots} from './Evergreen'
 import StudioIcon from './StudioIcon'
 import {Letters,Santa} from './WinterGame'
-import {memo,useEffect,useState,useRef,useLayoutEffect} from 'react'
-import {AnimatePresence,motion,useReducedMotion} from 'framer-motion'
+import {memo,useEffect,useState,useRef,useLayoutEffect,useCallback} from 'react'
+import {createPortal} from 'react-dom'
+import {motion,useReducedMotion} from 'framer-motion'
 import {postApi} from '../api'
-import {spring} from './StyleRoom'
 
 const names=['Шар','Колокольчик','Снежинка','Письмо','Леденец','Звезда']
 const paths=[
@@ -22,7 +22,6 @@ function Charm({shape,size=23}){
 // Photo-space positions: first ornament just below the star, then alternate across the branches.
 const photoSpots=[[50,21],[25,76],[74,60],[37,35],[64,42],[48,52],[22,60],[49,69],[79,86],[46,89],[31,55],[64,81]]
 const Fir=memo(function Fir({toys,onPick,flying,canAdd}){
- const reduced=useReducedMotion()
  const [failed,setFailed]=useState(false)
  return <div className={failed?"fir fir-fallback":"fir"}>
    {failed?<Evergreen/>:<img className="fir-photo" src="/wish-fir.webp" width="574" height="800" decoding="async" fetchpriority="high" alt="" onError={()=>setFailed(true)}/>}
@@ -32,19 +31,25 @@ const Fir=memo(function Fir({toys,onPick,flying,canAdd}){
        if(canAdd)return <button key={i} style={style} className={"fir-slot"+(i===toys.length?" next-slot":"")} aria-label="Повесить игрушку на свободное место" onClick={()=>onPick('new')}><StudioIcon name="plus" size={12}/></button>
        return <span key={i} style={style} className="fir-slot" aria-hidden="true"/>
      }
-     return <motion.button key={'toy'+t.n} layoutId={reduced?undefined:'toy'+t.n} aria-label={'Игрушка '+t.n+(t.locked?', запечатано':'')} style={flying===t.n?{...style,visibility:'hidden'}:style}
+     return <button key={'toy'+t.n} aria-label={'Игрушка '+t.n+(t.locked?', запечатано':'')} style={flying===t.n?{...style,visibility:'hidden'}:style}
        data-toy={t.n} data-locked={t.locked} data-color={i%3} className="ornament" disabled={t.hidden}
-       onClick={()=>onPick(i)} whileTap={reduced?undefined:{scale:1.13}} transition={spring} aria-hidden={flying===t.n}>
-       <span style={{animationDelay:-i*.37+'s'}}><Charm size={19} shape={t.locked?6:t.shape}/></span>
-     </motion.button>
+       onClick={()=>onPick(i)} aria-hidden={flying===t.n}>
+       <span><Charm size={19} shape={t.locked?6:t.shape}/></span>
+     </button>
    })}
  </div>
 })
+const MemoLetters=memo(Letters)
 function Timer({until,offset,onOpen}){
- const [sec,set]=useState(0)
+ const remaining=()=>Math.max(0,Math.ceil((until-Date.now()-offset)/1000))
+ const [sec,set]=useState(remaining)
+ const refresh=useRef(onOpen)
+ refresh.current=onOpen
  useEffect(()=>{
-   function tick(){const s=Math.ceil((until-Date.now()-offset)/1000);if(s<=0)onOpen();else set(s)}
-   const id=setInterval(tick,1000);tick();return ()=>clearInterval(id)
+   let id
+   const tick=()=>{const n=remaining();set(n);if(n===0){clearInterval(id);refresh.current()}}
+   id=setInterval(tick,1000);tick()
+   return ()=>clearInterval(id)
  },[until,offset])
  return <p>До открытия · {Math.floor(sec/86400)} дн. {[Math.floor(sec/3600)%24,Math.floor(sec/60)%60,sec%60].map(n=>String(n).padStart(2,'0')).join(':')}</p>
 }
@@ -56,13 +61,25 @@ const call=async body=>{
 }
 export default function Wishes({onBack,initial}){
  const [santa,switchMode]=useState(()=>new URLSearchParams(location.search).get('santa')==='1')
- const [slug,setSlug]=useState(initial),[data,set]=useState(null),[modal,show]=useState(null)
+ const [slug,setSlug]=useState(initial),[data,set]=useState(null),[modal,setModal]=useState(null)
  const [busy,wait]=useState(false),[error,warn]=useState(''),[shape,choose]=useState(0),[text,write]=useState('')
  const [anonymous,hide]=useState(false),[seal,lock]=useState(false)
  const still=useReducedMotion()
  const [date,setDate]=useState('jan'),[flight,fly]=useState(null)
  useEffect(()=>{if(still)fly(null)},[still])
- const root=useRef(null)
+ const root=useRef(null),sheet=useRef(null),touch=useRef(null)
+ const navigation=useRef({version:0,busy:false}),requestBusy=useRef(false)
+ const [reading,setReading]=useState(false)
+ const show=useCallback((value)=>{
+   if(value===null&&sheet.current?.contains(document.activeElement))document.activeElement?.blur()
+   navigation.current.version++
+   navigation.current.busy=false
+   touch.current=null
+   setReading(false)
+   setModal(value)
+ },[])
+ useLayoutEffect(()=>{if(sheet.current)sheet.current.scrollTop=0},[modal,data?.page])
+ useEffect(()=>()=>{navigation.current.version++;navigation.current.busy=false},[])
  const now=new Date(Date.now()+10800000)
  const decYear=now.getUTCFullYear()+Number(now.getUTCMonth()===11&&now.getUTCDate()>=25)
  useLayoutEffect(()=>{
@@ -74,9 +91,9 @@ export default function Wishes({onBack,initial}){
  },[flight])
 
  async function run(fn){
-   if(busy)return
-   wait(true);warn('')
-   try{await fn()}catch(e){warn(e.message||'Попробуй ещё раз')}finally{wait(false)}
+   if(requestBusy.current)return
+   requestBusy.current=true;wait(true);warn('')
+   try{await fn()}catch(e){warn(e.message||'Попробуй ещё раз')}finally{requestBusy.current=false;wait(false)}
  }
  async function load(page=0,action='view'){
    const d=await call({slug,page,action,seal,date})
@@ -85,13 +102,14 @@ export default function Wishes({onBack,initial}){
  useEffect(()=>{set(null);run(()=>load())},[slug])
  const toys=data?.toys||[],toy=toys[modal],forced=data?.open>data?.now
  const add=()=>run(async()=>{
-   const start=root.current.querySelector('.shapes [aria-pressed=true]').getBoundingClientRect()
+   const opened=navigation.current.version
+   const start=sheet.current?.querySelector('.shapes [aria-pressed=true]')?.getBoundingClientRect()
    const r=await call({slug:data.slug,action:'add',text,shape,anonymous,seal})
    await load(Math.floor((r.n-1)/12))
-   if(!still)fly({n:r.n,x:start.left+start.width/2,y:start.top+start.height/2})
-   show(null);write('')
+   if(!still&&start)fly({n:r.n,x:start.left+start.width/2,y:start.top+start.height/2})
+   if(opened===navigation.current.version)show(null);write('')
  })
- const share=()=>tg().openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(data.link)+'&text='+encodeURIComponent('Тебя приглашают на ёлку желаний'))
+ const share=useCallback(()=>tg().openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(data?.link)+'&text='+encodeURIComponent('Тебя приглашают на ёлку желаний')),[data?.link])
  const postcard=()=>run(async()=>{
    try{const r=await call({action:'share',slug:data.slug});tg().shareMessage(r.prepared)}catch{share()}
  })
@@ -112,11 +130,37 @@ export default function Wishes({onBack,initial}){
    }
    postcard()
  }
- const next=step=>run(async()=>{
+ // Reading has its own request guard. Closing invalidates pending page responses.
+ const readPage=async(page,position)=>{
+   const nav=navigation.current
+   if(nav.busy)return
+   const version=++nav.version
+   nav.busy=true;setReading(true);warn('')
+   try{
+     const d=await call({slug:data.slug,page,action:'view'})
+     if(nav.version!==version)return
+     set({...d,offset:d.now-Date.now()})
+     setModal(d.toys?.[position]?position:null)
+   }catch(e){if(nav.version===version)warn(e.message||'Попробуй ещё раз')}
+   finally{if(nav.version===version){nav.busy=false;setReading(false)}}
+ }
+ const next=step=>{
+   if(!toy||!data?.count||navigation.current.busy)return
    const index=(toy.n-1+step+data.count)%data.count
-   if(Math.floor(index/12)!==data.page)await load(Math.floor(index/12))
-   show(index%12)
- })
+   const page=Math.floor(index/12),position=index%12
+   if(page===data.page){show(position);return}
+   readPage(page,position)
+ }
+ const swipeStart=e=>{
+   if(e.target.closest('button,a,input,textarea'))return
+   touch.current={x:e.clientX,y:e.clientY,id:e.pointerId}
+ }
+ const swipeEnd=e=>{
+   const start=touch.current;touch.current=null
+   if(!start||start.id!==e.pointerId)return
+   const x=e.clientX-start.x,y=e.clientY-start.y
+   if(Math.abs(x)>45&&Math.abs(x)>Math.abs(y)*1.3)next(x<0?1:-1)
+ }
  const toggle=(label,v,change,disabled=false)=><label className="wish-switch">{label}<input type="checkbox" checked={v} disabled={disabled} onChange={e=>change(e.target.checked)}/></label>
  return <main className={'wishes'+(flight?' hanging':'')} ref={root}>
   {flight?.end&&!still&&<motion.span className="flying-charm" initial={{x:flight.x,y:flight.y}}
@@ -128,9 +172,9 @@ export default function Wishes({onBack,initial}){
   {!santa&&<link rel="preload" as="image" href="/wish-fir.webp"/>}
   {santa?<Santa call={call}/>:<>
   <p className="wish-lead">{!data?'Загрузка…':data.empty?'Собери пожелания от друзей':data.mine?'Собери пожелания от друзей':'Оставь пожелание другу'}</p>
-  {data&&<motion.section initial={{opacity:0}} animate={{opacity:1}} transition={{duration:.16}}>
+  {data&&<section className="wish-content">
     <div className="wish-tree-card">
-    {!data.empty&&<Letters key={data.slug} data={data} call={call} share={share}/>}
+    {!data.empty&&<MemoLetters key={data.slug} data={data} call={call} share={share}/>}
     <Fir canAdd={!data.empty&&!data.own&&!busy&&!flight} toys={toys} onPick={show} flying={flight?.n}/>
     {!data.empty&&<>
     <div className="tree-pager fir-count">{data.count>12&&<button aria-label="Назад по ёлкам" disabled={!data.page||busy} onClick={()=>run(()=>load(data.page-1))}>‹</button>}
@@ -152,30 +196,30 @@ export default function Wishes({onBack,initial}){
       <button onClick={copyLink}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="7" y="7" width="13" height="13" rx="3"/><path d="M16 7V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h2"/></svg>{copied?'Ссылка скопирована':'Скопировать ссылку'}</button></div>
     </>}
     </div>
-    {!data.mine&&<button className="club-link" onClick={()=>setSlug('')}>Моя ёлка →</button>}
+    {!data.mine&&<button className="club-link" disabled={busy} onClick={()=>setSlug('')}>Моя ёлка →</button>}
     </>}
-  </motion.section>}
+  </section>}
   {error&&modal===null&&<button role="alert" onClick={()=>run(()=>load())}>{error} · Повторить</button>}
   </>}
-  <AnimatePresence>{modal!==null&&<motion.div className="wish-shade" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.2}} onClick={()=>!busy&&show(null)}>
-   <motion.section role="dialog" aria-modal="true" className="wish-sheet" initial={{y:still?0:'100%'}} animate={{y:0}} exit={{y:still?0:'100%'}} transition={spring} onClick={e=>e.stopPropagation()}>
-    <button className="wish-close" aria-label="Закрыть" disabled={busy} onClick={()=>show(null)}>×</button>
+  {(modal==='new'||toy)&&createPortal(<div className="wish-shade" onClick={()=>show(null)}>
+   <section ref={sheet} role="dialog" aria-modal="true" aria-label={modal==='new'?'Повесить игрушку':'Пожелание'} className="wish-sheet" onClick={e=>e.stopPropagation()}>
+    <button className="wish-close" aria-label="Закрыть" onClick={()=>show(null)}>×</button>
     {modal==='new'?<>
     <h2>Повесить игрушку</h2>
-    <div className="shapes">{names.map((name,i)=><motion.button aria-label={name} aria-pressed={i===shape} key={i} disabled={busy} onClick={()=>choose(i)}><Charm shape={i}/></motion.button>)}</div>
+    <div className="shapes">{names.map((name,i)=><button aria-label={name} aria-pressed={i===shape} key={i} disabled={busy} onClick={()=>choose(i)}><Charm shape={i}/></button>)}</div>
     <textarea placeholder="Напиши пожелание…" maxLength={500} value={text} onChange={e=>write(e.target.value)}/>
     <p>{text.length} / 500 · Текст увидит только владелец и ты</p>
     {toggle('Анонимно',anonymous,hide)}
     {toggle(forced?'До '+new Date(data.open).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric'}):'Запечатать до 1 января',forced||seal,lock,forced)}
     <button className="club-action ruby" disabled={busy||!text.trim()} onClick={add}>Повесить на ёлку</button>
-    </>:toy&&<motion.div key={toy.n} className="wish-read" drag="x" dragConstraints={{left:0,right:0}} onDragEnd={(_,d)=>{if(Math.abs(d.offset.x)>45)next(d.offset.x<0?1:-1)}} initial={{opacity:0}} animate={{opacity:1}}>
-    <motion.div key={String(toy.locked)} initial={still?false:{scale:.65,rotateY:-75}} animate={{scale:1,rotateY:0}} layoutId={'toy'+toy.n} transition={spring}><Charm size={48} shape={toy.locked?6:toy.shape}/></motion.div>
-    {toy.locked?<Timer until={toy.open} offset={data.offset} onOpen={()=>run(()=>load(data.page))}/>:toy.text?<motion.blockquote key="opened" initial={{opacity:0,scale:still?1:.88}} animate={{opacity:1,scale:1}} transition={spring}>{toy.text}<p>{toy.name||'Анонимно'}</p></motion.blockquote>:<p>{toy.hidden?'Скрыто':'Только для владельца ёлки'}</p>}
-    <div className="tree-pager"><button onClick={()=>next(-1)}>‹</button>{toy.n} / {data.count}<button onClick={()=>next(1)}>›</button></div>
-    {data.mine&&toy.text&&<button disabled={busy} onClick={()=>run(async()=>{await call({action:'report',slug:data.slug,n:toy.n});await load(data.page);show(null)})}>Скрыть и пожаловаться</button>}
-    </motion.div>}
+    </>:toy&&<div key={toy.n} className="wish-read" onPointerDown={swipeStart} onPointerUp={swipeEnd} onPointerCancel={()=>{touch.current=null}}>
+    <div><Charm size={48} shape={toy.locked?6:toy.shape}/></div>
+    {toy.locked?<Timer until={toy.open} offset={data.offset} onOpen={()=>readPage(data.page,modal)}/>:toy.text?<blockquote>{toy.text}<p>{toy.name||'Анонимно'}</p></blockquote>:<p>{toy.hidden?'Скрыто':'Только для владельца ёлки'}</p>}
+    <div className="tree-pager"><button aria-label="Предыдущая игрушка" disabled={reading} onClick={()=>next(-1)}>‹</button><span aria-live="polite">{reading?'Загрузка…':toy.n+' / '+data.count}</span><button aria-label="Следующая игрушка" disabled={reading} onClick={()=>next(1)}>›</button></div>
+    {data.mine&&toy.text&&<button disabled={busy} onClick={()=>run(async()=>{const opened=navigation.current.version;await call({action:'report',slug:data.slug,n:toy.n});await load(data.page);if(opened===navigation.current.version)show(null)})}>Скрыть и пожаловаться</button>}
+    </div>}
     {error&&<p role="alert">{error}</p>}
-   </motion.section>
-  </motion.div>}</AnimatePresence>
+   </section>
+  </div>,document.getElementById('root'))}
  </main>
 }

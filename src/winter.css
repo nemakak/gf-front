@@ -414,3 +414,22 @@ body .profile-library button{font-size:clamp(10px,2.77vw,13px)}
 @media(prefers-reduced-motion:reduce){
  #root main,#root main :is(.studio-product,.club-panel,.animate-fade-in){animation:none!important}
 }
+
+/* Wish-tree reader: no shared-layout work or lingering exit overlay. */
+#root main.wishes{animation:screenContentFade .22s ease-out backwards;transform:none}
+.wishes .fir .ornament span,.wishes.hanging .fir,.wishes .fir-photo{animation:none}
+.wishes .fir .ornament,.wish-shade button{touch-action:manipulation}
+.wishes .fir .ornament:active span{transform:scale(.94)}
+#root .wish-shade{overscroll-behavior:contain}
+#root .wish-sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#root .wish-sheet .ruby{background:var(--ruby)!important;color:#fff!important}
+#root .wish-sheet p{color:var(--muted)}
+#root .wish-sheet [role=alert]{color:#ffcca3}
+#root .wish-read .tree-pager span{font-size:12px}
+#root .wish-read .tree-pager button:disabled{opacity:.45}
+@media(prefers-reduced-motion:no-preference){
+ .wish-shade{animation:screenContentFade .12s ease-out backwards}
+ .wish-sheet{animation:wishSheetEnter .22s cubic-bezier(.22,.75,.22,1) backwards}
+ .wish-read{animation:screenContentFade .14s ease-out backwards}
+ @keyframes wishSheetEnter{from{transform:translateY(18px);opacity:.85}to{transform:translateY(0);opacity:1}}
+}
