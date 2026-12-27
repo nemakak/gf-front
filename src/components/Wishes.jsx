@@ -19,15 +19,17 @@ const paths=[
 function Charm({shape,size=23}){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[shape]}/></svg>
 }
+// Photo-space positions: first ornament just below the star, then alternate across the branches.
+const photoSpots=[[50,21],[25,76],[74,60],[37,35],[64,42],[48,52],[22,60],[49,69],[79,86],[46,89],[31,55],[64,81]]
 const Fir=memo(function Fir({toys,onPick,flying,canAdd}){
  const reduced=useReducedMotion()
  const [failed,setFailed]=useState(false)
- return <div className="fir">
-   {failed?<Evergreen/>:<img className="fir-photo" src="/wish-fir.webp" width="800" height="800" decoding="async" fetchpriority="high" alt="" onError={()=>setFailed(true)}/>}
-   {spots.map(([x,y],i)=>{
-     const t=toys[i],style={left:x/3.2+'%',top:y/3.48+'%'}
+ return <div className={failed?"fir fir-fallback":"fir"}>
+   {failed?<Evergreen/>:<img className="fir-photo" src="/wish-fir.webp" width="574" height="800" decoding="async" fetchpriority="high" alt="" onError={()=>setFailed(true)}/>}
+   {(failed?spots.map(([x,y])=>[x/3.2,y/3.48]):photoSpots).map(([x,y],i)=>{
+     const t=toys[i],style={left:x+'%',top:y+'%'}
      if(!t){
-       if(canAdd&&i===toys.length)return <button key={i} style={style} className="fir-slot next-slot" aria-label="Повесить игрушку на свободное место" onClick={()=>onPick('new')}><StudioIcon name="plus" size={18}/></button>
+       if(canAdd)return <button key={i} style={style} className={"fir-slot"+(i===toys.length?" next-slot":"")} aria-label="Повесить игрушку на свободное место" onClick={()=>onPick('new')}><StudioIcon name="plus" size={12}/></button>
        return <span key={i} style={style} className="fir-slot" aria-hidden="true"/>
      }
      return <motion.button key={'toy'+t.n} layoutId={reduced?undefined:'toy'+t.n} aria-label={'Игрушка '+t.n+(t.locked?', запечатано':'')} style={flying===t.n?{...style,visibility:'hidden'}:style}
@@ -93,6 +95,23 @@ export default function Wishes({onBack,initial}){
  const postcard=()=>run(async()=>{
    try{const r=await call({action:'share',slug:data.slug});tg().shareMessage(r.prepared)}catch{share()}
  })
+ const [copied,setCopied]=useState(false)
+ const copyLink=async()=>{
+   try{await navigator.clipboard.writeText(data.link)}catch{
+     const field=document.createElement('textarea');field.value=data.link;field.readOnly=true
+     Object.assign(field.style,{position:'fixed',opacity:'0',left:'0',top:'0'});document.body.append(field)
+     field.select();const ok=document.execCommand('copy');field.remove()
+     if(!ok){warn('Не удалось скопировать ссылку');return}
+   }
+   setCopied(true);setTimeout(()=>setCopied(false),1600)
+ }
+ const story=()=> {
+   const web=tg()
+   if(web?.isVersionAtLeast?.('7.8')&&web.shareToStory){
+     try{web.shareToStory(new URL('/wish-card.jpg',location.origin).href,{text:'Повесь игрушку с пожеланием '+data.link,widget_link:{url:data.link,name:'Моя ёлка'}});return}catch{}
+   }
+   postcard()
+ }
  const next=step=>run(async()=>{
    const index=(toy.n-1+step+data.count)%data.count
    if(Math.floor(index/12)!==data.page)await load(Math.floor(index/12))
@@ -104,33 +123,35 @@ export default function Wishes({onBack,initial}){
    animate={{x:[flight.x,(flight.x+flight.end[0])/2+18,flight.end[0]],y:[flight.y,flight.end[1]-20,flight.end[1]],scale:[1,1.1,.8]}}
    transition={{duration:.48,times:[0,.7,1],ease:[[.23,.65,.36,1],[.42,0,.58,1]]}} onAnimationComplete={()=>fly(null)}><Charm shape={shape}/></motion.span>}
   <div className="wish-top"><button className="sr-back" aria-label="Назад" onClick={onBack}><StudioIcon name="chevron" size={20}/></button>
-    <h1 className="studio-title">Ёлка желаний</h1></div>
+    <div className="wish-brand"><small>GF STYLE ROOM</small><h1 className="studio-title">Ёлка желаний</h1></div></div>
   <div className="game-tabs"><button aria-pressed={!santa} onClick={()=>switchMode(false)}><StudioIcon name="fir" size={17}/>Ёлка</button><button aria-pressed={santa} onClick={()=>switchMode(true)}><StudioIcon name="gift" size={17}/>Тайный Санта</button></div>
   {!santa&&<link rel="preload" as="image" href="/wish-fir.webp"/>}
   {santa?<Santa call={call}/>:<>
   <p className="wish-lead">{!data?'Загрузка…':data.empty?'Собери пожелания от друзей':data.mine?'Собери пожелания от друзей':'Оставь пожелание другу'}</p>
   {data&&<motion.section initial={{opacity:0}} animate={{opacity:1}} transition={{duration:.16}}>
+    <div className="wish-tree-card">
     {!data.empty&&<Letters key={data.slug} data={data} call={call} share={share}/>}
     <Fir canAdd={!data.empty&&!data.own&&!busy&&!flight} toys={toys} onPick={show} flying={flight?.n}/>
+    {!data.empty&&<>
+    <div className="tree-pager fir-count">{data.count>12&&<button aria-label="Назад по ёлкам" disabled={!data.page||busy} onClick={()=>run(()=>load(data.page-1))}>‹</button>}
+    <div>На ёлке {data.count} {data.count%10===1&&data.count%100!==11?'игрушка':[2,3,4].includes(data.count%10)&&![12,13,14].includes(data.count%100)?'игрушки':'игрушек'}<progress max="12" value={toys.length}/>{data.count>12&&<small>Страница {data.page+1} из {Math.ceil(data.count/12)}</small>}</div>
+    {data.count>12&&<button aria-label="Вперёд по ёлкам" disabled={(data.page+1)*12>=data.count||busy} onClick={()=>run(()=>load(data.page+1))}>›</button>}</div>
+    {data.mine&&<p className="wish-friends"><StudioIcon name="friends" size={14}/> Друзей с игрушками · {data.friends}</p>}
+    </>}
+    </div>
     {data.empty?<><label className="wish-date">Открыть пожелания
     <select value={seal?date:'now'} onChange={e=>{lock(e.target.value!=='now');setDate(e.target.value)}}>
       <option value="now">Сразу</option><option value="jan">1 января {now.getUTCFullYear()+1}</option><option value="dec">25 декабря {decYear}</option>
     </select></label>{seal&&<p>В полночь по Москве</p>}
     <button className="club-action" disabled={busy} onClick={()=>run(async()=>{await load(0,'create');lock(false)})}>Создать ёлку</button></>:<>
-    <div className="tree-pager fir-count"><button aria-label="Назад по ёлкам" disabled={!data.page||busy} onClick={()=>run(()=>load(data.page-1))}>‹</button>
-    <div>На ёлке {data.count} {data.count%10===1&&data.count%100!==11?'игрушка':[2,3,4].includes(data.count%10)&&![12,13,14].includes(data.count%100)?'игрушки':'игрушек'}<progress max="12" value={toys.length}/>{data.count>12&&<small>Страница {data.page+1} из {Math.ceil(data.count/12)}</small>}</div>
-    <button aria-label="Вперёд по ёлкам" disabled={(data.page+1)*12>=data.count||busy} onClick={()=>run(()=>load(data.page+1))}>›</button></div>
-    {data.mine&&<p>Друзей с игрушками · {data.friends}</p>}
-    <div className="fir-actions">{data.mine&&
-      <button className={data.own?"club-action ruby":"club-link"} disabled={busy} onClick={share}>Поделиться ёлкой</button>}
-    {!data.own?<button className="club-action ruby hang-action" disabled={busy} onClick={()=>show('new')}>Повесить игрушку</button>:null}</div>
-    {data.own>0&&<p className="mt-2">Твоя игрушка на ёлке</p>}
-    {data.mine&&tg()?.isVersionAtLeast?.('7.8')&&<button className="club-link" onClick={()=>tg().shareToStory('https://app8657056616.tgcloud.ai/wish-card.jpg',{text:'Повесь игрушку с пожеланием '+data.link,widget_link:{url:data.link,name:'Моя ёлка'}})}>В историю ↗</button>}
-    {data.mine&&<details className="wish-social"><summary>Пригласить друзей · Telegram и TikTok</summary>
-      {tg()?.shareMessage&&<button className="club-link" onClick={postcard}>Отправить открытку в Telegram ↗</button>}
-      <p>Сними свою ёлку для TikTok с тегом #StyleRoomWishTree. Добавь ссылку в профиль.</p>
-      <input aria-label="Ссылка на ёлку" readOnly value={data.link} onFocus={e=>e.target.select()}/>
-    </details>}
+    <div className="fir-actions">
+    {!data.own?<button className="club-action ruby hang-action" disabled={busy} onClick={()=>show('new')}><Charm size={19} shape={0}/> Повесить игрушку</button>:<p className="wish-already"><StudioIcon name="check" size={16}/> Твоя игрушка на ёлке</p>}
+    {data.mine&&<>
+      <button className="club-link wish-story-action" disabled={busy} onClick={story}><StudioIcon name="spark" size={19}/> Поделиться в Историю ↗</button>
+      <div className="wish-share-row"><button disabled={busy} onClick={share}><StudioIcon name="friends" size={17}/> Пригласить друзей</button>
+      <button onClick={copyLink}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="7" y="7" width="13" height="13" rx="3"/><path d="M16 7V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h2"/></svg>{copied?'Ссылка скопирована':'Скопировать ссылку'}</button></div>
+    </>}
+    </div>
     {!data.mine&&<button className="club-link" onClick={()=>setSlug('')}>Моя ёлка →</button>}
     </>}
   </motion.section>}

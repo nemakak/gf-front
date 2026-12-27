@@ -348,3 +348,27 @@ body .profile-library button{font-size:clamp(10px,2.77vw,13px)}
  .fir-photo{animation:firReveal .28s ease-out}
  @keyframes firReveal{from{opacity:0;transform:translateY(4px)}}
 }
+
+/* Wish tree — matching the app's emerald, ruby and champagne palette. */
+.wish-brand small{display:block;color:var(--gold);font:700 10px/1.5 "Manrope Variable",sans-serif;letter-spacing:.18em;margin-bottom:3px}
+.wishes .game-tabs{width:100%;border:var(--line);border-radius:24px}
+.wishes .game-tabs button{flex:1;justify-content:center}
+.wishes .game-tabs [aria-pressed=true]{background:#e3c57c12;color:var(--gold);box-shadow:inset 0 0 0 1px #e3c57c20}
+.wish-tree-card{border:var(--line);border-radius:24px;padding:12px;background:radial-gradient(ellipse at 50% 49%,#b4ce8d13,transparent 65%),rgba(18,46,38,.44)}
+#root .wishes .fir{aspect-ratio:1062/1480;width:min(78%,258px,32svh);margin:8px auto;background:none}
+#root .wishes .fir-fallback{aspect-ratio:320/348}
+.fir-photo{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.wishes .fir-slot::before{inset:calc(50% - 8px);border:1px solid #e3c57c99;background:#183c30a8;box-shadow:0 0 9px #e3c57c44}
+.wishes .fir-slot svg{position:relative;color:#f6dfa7}
+.wishes .next-slot::before{inset:calc(50% - 12px);background:var(--metal);border-color:#ffe8b7;box-shadow:0 0 14px #e3c57c55}
+.wishes .next-slot svg{color:#143026}
+.wishes .fir .ornament span{width:29px;height:29px}
+.wishes .fir .ornament[data-color="0"] span{background:linear-gradient(145deg,#b34b4c,#791e29 78%)}
+.wishes .fir-count>div{flex:1;min-width:0}
+.wishes .fir-count progress{width:100%;max-width:100%}
+.wishes .wish-friends,.wish-already{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 0;font-size:12px;color:var(--muted)}
+#root .fir-actions button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:22px;font-size:clamp(10px,3vw,13px)}
+#root .fir-actions .wish-story-action{background:linear-gradient(135deg,#28644e,#103b30)!important;color:#f7f5ef!important;border:1px solid #b1cabe30;font-weight:700}
+.wish-share-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#root .fir-actions .wish-share-row button{background:#ffffff07;border:var(--line);padding:8px 5px;color:#f7f5ef;line-height:1.35;border-radius:16px;font-size:clamp(9px,2.7vw,12px)}
+.wish-share-row svg{flex-shrink:0;color:var(--gold)}
