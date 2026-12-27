@@ -17,11 +17,11 @@ jobs:
           DB: ${{ secrets.THREADS_DATABASE_URL }}
         run: |
           python3 - <<'PY'
-          import os,json,urllib.request,sys
+          import os,json,urllib.request,urllib.parse,urllib.error,sys
           failed=False
           for key,name in [('A','themommylux'),('B','ne_makakk')]:
               def get(path):
-                  req=urllib.request.Request('https://graph.threads.net/v1.0/me'+path,headers={'Authorization':'Bearer '+os.environ[key]})
+                  req=urllib.request.Request('https://graph.threads.net/me'+path+'&'+urllib.parse.urlencode({'access_token':os.environ[key].strip().removeprefix('Bearer ')}))
                   with urllib.request.urlopen(req,timeout=12) as res: return json.load(res)
               try:
                   if not os.environ[key]: raise ValueError()
@@ -31,6 +31,13 @@ jobs:
                   if ok:
                       get('/threads_publishing_limit?fields=quota_usage')
                       print(name,'quota readable')
+              except urllib.error.HTTPError as e:
+                  try:
+                      code=json.load(e)['error']['code']
+                  except Exception:
+                      code=0
+                  print(name,'check failed',e.code,'Meta code',code if type(code)==int else 0)
+                  failed=True
               except Exception as e:
                   print(name,'check failed',getattr(e,'code','missing or unavailable'))
                   failed=True
